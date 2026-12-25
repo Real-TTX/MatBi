@@ -1,0 +1,38 @@
+@page "/w/{workspace}/reports/{report:long}/runs/{run:long}"
+@model RunModel
+@{
+    ViewData["Title"] = UiDates.Stamp(Model.Run.StartedAt);
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Reports"], Model.Here("/reports")), new(Model.Report.Name, Model.Here("/reports/" + Model.Report.Id)) };
+}
+<div class="mat-card" data-refresh="@(Model.IsRunning ? "3" : null)">
+    <div class="mat-card__body">
+        <dl class="mat-kv">
+            <dt>@T["Report.Result"]</dt><dd><span class="mat-pill @Cells.Pill(Model.Run.State)">@Cells.Sent(Model.Run)</span></dd>
+            @if (Model.Run.Error is { } error)
+            {
+                <dt>@T["Import.Error"]</dt><dd>@error</dd>
+            }
+            <dt>@T["Report.To"]</dt><dd>@(Model.Run.OnlyDrive ? "MatDrive" : Model.Run.OnlyTo is { } one ? T["Report.OnlyTo", one] : T["Report.Everybody"])</dd>
+        </dl>
+    </div>
+</div>
+@if (Model.Lines.Count > 0)
+{
+    <h2 class="bi-section">@T["Report.To"]</h2>
+    <mat-table caption="@T["Report.To"]">
+        <thead>
+            <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Report.Result"]</th><th scope="col">@T["Report.When"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines)
+            {
+                <tr>
+                    <td data-label="@T["Page.Name"]" class="mat-table__primary">@line.Name<small class="bi-sub">@(line.Outside ? T["Report.Outside"] : line.Email)</small></td>
+                    <td data-label="@T["Report.Result"]" class="mat-table__keep-label"><span class="mat-pill @Cells.Pill(line.State)">@T["DeliveryState." + line.State]</span>@if (line.Reason is not null)
+                    {<small class="bi-sub">@line.Reason</small>}</td>
+                    <td data-label="@T["Report.When"]" class="mat-table__keep-label">@UiDates.Stamp(line.At)</td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}

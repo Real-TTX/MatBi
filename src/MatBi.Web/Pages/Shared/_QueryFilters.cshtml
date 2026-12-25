@@ -1,0 +1,14 @@
+@model QuerySelection
+<details class="mat-collapse" open="@(Model.Filters.Count > 0)">
+    <summary>@T["Explore.Filters"]@(Model.Filters.Count > 0 ? $" ({Model.Filters.Count})" : "")</summary>
+    <div class="bi-filters">
+        @foreach (var (filter, i) in Model.Filters.Append(new FilterLine("", FilterKind.In, "")).Select((x, i) => (x, i)))
+        {
+            <div class="bi-fields">
+                <mat-field name="f" id="@("f" + i)" kind="picker" clearable label="@T["Explore.Filter.Column"]" options="@Model.ColumnChoices" value="@filter.Column" placeholder="@T["Page.Choose"]" />
+                <mat-field name="fk" id="@("fk" + i)" kind="select" label="@T["Explore.Filter.Kind"]" options="@QuerySelection.KindChoices" value="@filter.Kind" />
+                <mat-field name="fv" id="@("fv" + i)" label="@T["Explore.Filter.Values"]" value="@filter.Values" hint="@T["Explore.Filter.Values.Hint"]" />
+            </div>
+        }
+    </div>
+</details>

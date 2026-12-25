@@ -1,0 +1,40 @@
+@page "/w/{workspace}/tables"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Tables"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("table") : Model.MayEdit ? new EmptyStateModel("table", T["Table.Empty"], T["Table.Empty.Text"], true, Model.Here("/tables/file"), T["Table.FromFile"]) : new EmptyStateModel("table", T["Table.Empty"], T["Workspace.Empty.Wait"], true))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Tables"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Table.Rows"]</th><th scope="col">@T["Table.Columns"]</th><th scope="col">@T["Table.Loaded"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon(Cells.TableIcon(line.Kind))</span><span><a href="@Model.Here("/tables/" + line.Id)">@line.Name</a><small class="bi-sub">@(line.Description ?? T["TableKind." + line.Kind])</small></span></div></td>
+                        <td data-label="@T["Table.Rows"]" class="mat-table__keep-label">@UiHtml.Number(line.Rows)</td>
+                        <td data-label="@T["Table.Columns"]" class="mat-table__keep-label">@UiHtml.Number(line.Columns)</td>
+                        <td data-label="@T["Table.Loaded"]" class="mat-table__keep-label">@if (line.Running)
+                        {<span class="mat-pill mat-pill--info">@T["RunState.Running"]</span>}
+                        else
+                        {<span>@T.Ago(line.LoadedAt)</span>@if (line.Failed)
+                        {<small class="bi-sub">@T["Table.LastFailed"]</small>}}</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    @if (Model.MayEdit)
+    {
+        <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.Here("/tables/file")">@UiHtml.Icon("upload")<span>@T["Table.FromFile"]</span></a><a class="mat-btn mat-btn--secondary" href="@Model.Here("/tables/new")">@UiHtml.Icon("plus")<span>@T["TableKind.Own"]</span></a><a class="mat-btn mat-btn--secondary" href="@Model.Here("/tables/calendar")">@UiHtml.Icon("calendar")<span>@T["TableKind.Calendar"]</span></a><a class="mat-btn mat-btn--secondary" href="@Model.Here("/tables/calculated/new")">@UiHtml.Icon("calculator")<span>@T["TableKind.Calculated"]</span></a></div>
+    }
+</div>

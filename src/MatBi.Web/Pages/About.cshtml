@@ -1,0 +1,15 @@
+@page "/about"
+@model AboutModel
+@{
+    ViewData["Title"] = T["Nav.About"];
+    ViewData["Narrow"] = true;
+}
+<div class="mat-card"><div class="mat-card__body">
+    <partial name="_AppHead" />
+    <p>@T["About.Sub"]</p>
+    <dl class="mat-kv">
+        <dt>@T["About.Version"]</dt><dd>@AppVersion.Current</dd>
+        <dt>@T["About.Publisher"]</dt><dd>Matthias Schmoldt</dd>
+        <dt>@T["About.Licences"]</dt><dd>.NET, PostgreSQL, MatUi, Lucide</dd>
+    </dl>
+</div></div>

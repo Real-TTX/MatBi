@@ -1,0 +1,12 @@
+@model IReadOnlyList<WorkspaceView>
+@* The workspaces as tiles. The colour comes as an attribute of the drawing, because the page allows no inline style. *@
+<div class="bi-tiles">
+    @foreach (var item in Model)
+    {
+        <a class="mat-card bi-tile" href="/w/@item.Id">
+            <svg class="bi-dot" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="@item.Colour" /><text x="20" y="26" text-anchor="middle" fill="#fff">@item.Name[..1].ToUpper()</text></svg>
+            <span class="bi-tile__text"><strong>@item.Name</strong>@if (item.Description is not null) { <small>@item.Description</small> }</span>
+            <span class="mat-pill bi-tile__level">@T["Level." + item.Level]</span>
+        </a>
+    }
+</div>

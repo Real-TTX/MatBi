@@ -1,0 +1,27 @@
+@page "/login/code"
+@model CodeModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = T[Model.Recovery ? "Code.Recovery.Title" : "Code.Title"];
+    ViewData["Sub"] = T[Model.Recovery ? "Code.Recovery.Sub" : "Code.Sub"];
+    var other = $"/login/code?recovery={(Model.Recovery ? "false" : "true")}&returnUrl={Uri.EscapeDataString(Model.ReturnUrl ?? "")}";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <input type="hidden" name="Recovery" value="@(Model.Recovery ? "true" : "false")" />
+    @if (Model.Recovery)
+    {
+        <mat-field name="Code" label="@T["Code.Recovery.Label"]" required mono autocomplete="off" autofocus maxlength="40" msg-required="@T["Code.Required"]" />
+    }
+    else
+    {
+        <mat-field name="Code" kind="otp" label="@T["Code.Label"]" required autofocus picker="submit" msg-required="@T["Code.Required"]" />
+    }
+    <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@UiHtml.Icon("login")<span>@T["Login.Submit"]</span></button>
+</form>
+<form class="bi-auth-links" method="post" action="/logout" asp-antiforgery="true">
+    <input type="hidden" name="returnUrl" value="@($"/login?returnUrl={Uri.EscapeDataString(Model.ReturnUrl ?? "")}")" />
+    <a href="@other">@T[Model.Recovery ? "Code.UseApp" : "Code.UseRecovery"]</a>
+    <button type="submit" class="bi-link-btn">@T["Code.Cancel"]</button>
+</form>

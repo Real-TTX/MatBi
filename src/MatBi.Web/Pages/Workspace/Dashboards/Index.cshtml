@@ -1,0 +1,27 @@
+@page "/w/{workspace}/dashboards"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Dashboards"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("dashboard") : Model.Empty)" />
+    }
+    else
+    {
+        <partial name="_Dashboards" model="(Model.List.Lines, true)" />
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    @if (Model.Edits)
+    {
+        <div class="mat-actions">
+            @if (Model.Drafts)
+            {
+                <a class="mat-btn mat-btn--secondary" href="@Model.Here("/dashboards/draft")">@UiHtml.Icon("sparkles")<span>@T["Draft.Title"]</span></a>
+            }
+            <a class="mat-btn mat-btn--primary" href="@Model.Here("/dashboards/new")">@UiHtml.Icon("plus")<span>@T["Dashboards.New"]</span></a>
+        </div>
+    }
+</div>

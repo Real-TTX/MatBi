@@ -1,0 +1,13 @@
+@model MatBi.Web.Pages.Workspace.Tables.TablePage
+<div class="bi-tabs"><mat-tabs label="@Model.Table.Name">
+    <mat-tab href="@Model.At()" active="@(Model.Tab == "rows")" icon="table">@T["Table.Rows"]</mat-tab>
+    <mat-tab href="@Model.At("/columns")" active="@(Model.Tab == "columns")" icon="columns">@T["Table.Columns"]</mat-tab>
+    @if (Model.MayEdit && Model.Table.Kind == TableKind.Calculated)
+    {
+        <mat-tab href="@Model.Here("/tables/calculated/" + Model.TableId)" icon="calculator">@T["Calculated.Tab"]</mat-tab>
+    }
+    else if (Model.MayEdit)
+    {
+        <mat-tab href="@Model.At("/settings")" active="@(Model.Tab == "settings")" icon="settings">@T["Nav.Settings"]</mat-tab>
+    }
+</mat-tabs></div>

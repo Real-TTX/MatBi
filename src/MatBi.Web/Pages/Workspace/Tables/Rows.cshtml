@@ -1,0 +1,87 @@
+@page "/w/{workspace}/tables/{table:long}"
+@model RowsModel
+@{
+    ViewData["Title"] = Model.Table.Name;
+    ViewData["Sub"] = Model.Table.Description;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")) };
+    var data = Model.Data;
+    var open = Model.MayEdit && Model.Table.Kind == TableKind.Own;
+    var places = Enumerable.Range(0, data.Columns.Count).Select(i => Cells.Decimals(data.Rows.Select(row => row[i]))).ToArray();
+}
+<partial name="_TableTabs" model="Model" />
+@if (Model.Table.Running)
+{
+    <div class="mat-alert mat-alert--info" role="status" data-refresh="2">@UiHtml.Icon("refresh")<div>@T["Table.Loading"]</div></div>
+}
+else if (Model.Table is { Failed: true, ImportId: { } failed })
+{
+    <div class="mat-alert mat-alert--warning" role="status">@UiHtml.Icon("alert")<div>@T["Table.LastFailed"] <a href="@Model.Here("/imports/" + failed)">@T["Table.ToImport"]</a></div></div>
+}
+@if (data.Problem is { } problem)
+{
+    <div class="mat-alert mat-alert--warning" role="status">@UiHtml.Icon("alert")<div>@T[problem]</div></div>
+}
+else if (data.Total == 0)
+{
+    if (!Model.Table.Running)
+    {
+        <partial name="_MatEmpty" model="@(new EmptyStateModel("table", T["Table.NoRows"], T[open ? "Table.NoRows.Own" : "Workspace.Empty.Wait"], true))" />
+    }
+}
+else
+{
+    <div class="mat-list">
+        <p class="bi-count">@T["Table.Rows.Count", UiHtml.Number(data.Total)]</p>
+        <div class="mat-table-wrap bi-data-wrap" tabindex="0" role="region" aria-label="@Model.Table.Name">
+            <table class="bi-data">
+                <thead>
+                    <tr>
+                        @if (open)
+                        {
+                            <th scope="col" class="bi-open"><span class="mat-sr-only">@T["Page.Edit"]</span></th>
+                        }
+                        @foreach (var column in data.Columns)
+                        {
+                            var sorted = Model.Sort == column.Id;
+                            <th scope="col" class="@(Cells.IsNumber(column.Type) ? "bi-num" : null)" aria-sort="@(sorted ? Model.Descending ? "descending" : "ascending" : null)"><a class="mat-table__sort" href="@Model.Link(1, column.Id, sorted && !Model.Descending)">@column.Name@UiHtml.Icon("arrow-up")</a></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var line = 0; line < data.Rows.Count; line++)
+                    {
+                        var row = data.Rows[line];
+                        <tr>
+                            @if (open)
+                            {
+                                <td><a href="@Model.At("/rows/" + data.Keys[line])" aria-label="@T["Table.EditRow"]" title="@T["Table.EditRow"]">@UiHtml.Icon("edit")</a></td>
+                            }
+                            @for (var i = 0; i < row.Count; i++)
+                            {
+                                <td class="@(Cells.IsNumber(data.Columns[i].Type) ? "bi-num" : null)">@Cells.Short(Cells.Text(row[i], places[i]))</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_MatPager" model="Model.Pager" />
+    </div>
+}
+@if (open)
+{
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.At(data.Columns.Count == 0 ? "/columns/new" : "/rows/new")">@UiHtml.Icon("plus")<span>@T[data.Columns.Count == 0 ? "Column.New" : "Table.NewRow"]</span></a></div>
+}
+@if (Model.Table.ImportId is not null || Model.Drafts)
+{
+    <div class="mat-actions">
+        @if (Model.Table.ImportId is { } import)
+        {
+            <a class="mat-btn mat-btn--secondary" href="@Model.Here("/imports/" + import)">@UiHtml.Icon("download")<span>@T["Table.ToImport"]</span></a>
+        }
+        @if (Model.Drafts)
+        {
+            <a class="mat-btn mat-btn--secondary" href="@Model.Here("/dashboards/draft?table=" + Model.Table.Id)">@UiHtml.Icon("sparkles")<span>@T["Draft.Title"]</span></a>
+        }
+    </div>
+}

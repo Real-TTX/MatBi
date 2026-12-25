@@ -1,0 +1,35 @@
+@page "/admin/groups"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Groups"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total == 0 ? new EmptyStateModel("users", T["Groups.Empty"], T["Groups.Empty.Text"], true, "/admin/groups/new", T["Groups.New"]) : Model.List.Nothing("users"))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Groups"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Nav.People"]</th><th scope="col"><span class="mat-sr-only">@T["Page.Actions"]</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("users")</span><span><a href="/admin/groups/@line.Id">@line.Name</a>@if (line.Description is not null) { <small class="bi-sub">@line.Description</small> }</span></div></td>
+                        <td data-label="@T["Nav.People"]" class="mat-table__keep-label">@UiHtml.Number(line.People)</td>
+                        <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/admin/groups/@line.Id" aria-label="@T["Page.Edit.Of", line.Name]" data-tip="@T["Page.Edit"]">@UiHtml.Icon("edit")</a></div></td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    @if (Model.List.Toolbar.Total > 0)
+    {
+        <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/admin/groups/new">@UiHtml.Icon("plus")<span>@T["Groups.New"]</span></a></div>
+    }
+</div>

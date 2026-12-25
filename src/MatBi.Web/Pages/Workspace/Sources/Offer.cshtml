@@ -1,0 +1,89 @@
+@page "/w/{workspace}/sources/{source:long}/app"
+@model OfferModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Sources"], Model.Here("/sources")) };
+    var self = Model.Here($"/sources/{Model.Source}/app");
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Problems.Count > 0)
+{
+    <div class="mat-alert mat-alert--warning" role="status">@UiHtml.Icon("alert")<div>@foreach (var problem in Model.Problems)
+    {<p>@problem</p>}</div></div>
+}
+@if (Model.Offer is not { } offer)
+{
+    <div class="mat-btn-row"><a class="mat-btn mat-btn--primary" href="@Model.Here("/sources/app?renew=" + Model.Source)">@UiHtml.Icon("plug")<span>@T["App.Renew"]</span></a><a class="mat-btn mat-btn--secondary" href="@self">@UiHtml.Icon("refresh")<span>@T["App.Again"]</span></a></div>
+}
+else
+{
+    var open = offer.Tables.Where(x => x.Import == 0).ToList();
+    var here = offer.Tables.Where(x => x.Import != 0).ToList();
+    var ready = offer.Ready.ToList();
+    <p class="bi-sub">@T["App.From", offer.AppName, offer.Account ?? "–"]</p>
+    @if (offer.Busy)
+    {
+        <div class="mat-alert mat-alert--info" role="status" data-refresh="2">@UiHtml.Icon("refresh")<div>@T["App.Loading"]</div></div>
+    }
+    @if (!offer.Busy && ready.Count > 0)
+    {
+        <form class="mat-form" method="post" action="@(self)?handler=Adopt" asp-antiforgery="true" id="parts">
+            <div class="mat-card">
+                <div class="mat-card__body mat-stack">
+                    <h2 class="mat-card__title">@T["App.Parts", offer.AppName]</h2>
+                    @foreach (var (title, kind, lines) in new[] { ("Nav.Dashboards", "dashboard", offer.Dashboards), ("App.Relationships", "join", offer.Relationships), ("Nav.Measures", "measure", offer.Measures) })
+                    {
+                        var show = lines.Where(x => x is { There: false, Possible: true }).ToList();
+                        if (show.Count > 0)
+                        {
+                            <fieldset class="bi-pick"><legend>@T[title]</legend>
+                                @foreach (var line in show)
+                                {
+                                    <label class="mat-check"><input type="checkbox" name="Pick" value="@(kind):@line.Id" checked /><span class="mat-check__text">@line.Label<small class="bi-sub">@(kind == "join" ? "→ " + line.Sub : line.Sub)</small></span></label>
+                                }
+                            </fieldset>
+                        }
+                    }
+                    <div class="mat-btn-row"><button type="submit" class="mat-btn mat-btn--primary">@T["Ai.Suggestions.Apply"]</button></div>
+                </div>
+            </div>
+        </form>
+    }
+    @if (open.Count > 0 && !offer.Busy)
+    {
+        <form class="mat-form" method="post" action="@(self)?handler=Tables" asp-antiforgery="true" id="tables">
+            <div class="mat-card">
+                <div class="mat-card__body mat-stack">
+                    <h2 class="mat-card__title">@T["App.Tables"]</h2>
+                    @foreach (var table in open)
+                    {
+                        <label class="mat-check"><input type="checkbox" name="Pick" value="@table.Name" checked="@(here.Count == 0)" /><span class="mat-check__text">@table.Label<small class="bi-sub">@(table.Description ?? T["App.Columns", table.Columns])</small></span></label>
+                    }
+                </div>
+            </div>
+            <div class="mat-card"><div class="mat-card__body mat-form"><partial name="_Plan" model="Model" /></div></div>
+            <div class="mat-btn-row"><button type="submit" class="mat-btn @(ready.Count > 0 ? "mat-btn--secondary" : "mat-btn--primary")">@UiHtml.Icon("download")<span>@T["App.Load"]</span></button></div>
+        </form>
+    }
+    @if (here.Count > 0)
+    {
+        <h2 class="bi-section">@T["Nav.Tables"]</h2>
+        <mat-table caption="@T["Nav.Tables"]">
+            <thead><tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Import.Last"]</th><th scope="col">@T["Import.State"]</th></tr></thead>
+            <tbody>
+                @foreach (var table in here)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><a href="@Model.Here("/imports/" + table.Import)">@table.Label</a></td>
+                        <td data-label="@T["Import.Last"]" class="mat-table__keep-label">@T.Ago(table.Last?.StartedAt)</td>
+                        <td data-label="@T["Import.State"]" class="mat-table__keep-label">@if (table.Last is { } last)
+                        {<span class="mat-pill @Cells.Pill(last.State)">@T["RunState." + last.State]</span>}
+                        else
+                        {<span>–</span>}</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+}

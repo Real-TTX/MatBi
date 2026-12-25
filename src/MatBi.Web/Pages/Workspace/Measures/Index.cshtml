@@ -1,0 +1,46 @@
+@page "/w/{workspace}/measures"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Measures"];
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Found is { } found)
+{
+    <partial name="_Suggestions" model="found" />
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("sum") : new EmptyStateModel("sum", T["Measure.Empty"], T["Measure.Empty.Text"], true, Model.Here("/measures/new"), T["Measure.New"]))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Measures"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Measure.Kind"]</th><th scope="col">@T["Measure.Table"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><a href="@Model.Here("/measures/" + line.Id)">@line.Name</a>@if (line.Description is { } text)
+                        {<small class="bi-sub">@text</small>}</td>
+                        <td data-label="@T["Measure.Kind"]" class="mat-table__keep-label">@T["MeasureKind." + line.Kind]@if (line.ForAi)
+                        {<span> </span><span class="mat-pill mat-pill--info" title="@T["Measure.ForAi"]">@T["Measure.Released"]</span>}</td>
+                        <td data-label="@T["Measure.Table"]" class="mat-table__keep-label">@(line.Table is { Length: > 0 } table ? table : "–")@if (line.Column is { } column)
+                        {<small class="bi-sub">@column</small>}</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="@Model.Here("/measures/new")">@UiHtml.Icon("plus")<span>@T["Measure.New"]</span></a>
+        @if (Model.MayAsk)
+        {
+            <form method="post" action="@Model.Here("/measures?handler=Suggest")" asp-antiforgery="true"><button type="submit" class="mat-btn mat-btn--secondary">@UiHtml.Icon("sparkles")<span>@T["Ai.Suggest"]</span></button></form>
+        }
+    </div>
+</div>

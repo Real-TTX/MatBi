@@ -1,0 +1,45 @@
+@page "/account/drive"
+@model DriveModel
+@{
+    ViewData["Title"] = T["Drive.Title"];
+    ViewData["Narrow"] = true;
+}
+<partial name="_AccountTabs" />
+@if (Model.Waiting)
+{
+    <partial name="_Approval" model="Model" />
+}
+else if (Model.Connected is { } drive && !Model.Renew)
+{
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body">
+            <dl class="mat-kv">
+                <dt>@T["Drive.State"]</dt><dd>@if (Model.Problem is null)
+                {<span class="mat-pill mat-pill--ok">@T["Drive.Connected"]</span>}
+                else
+                {<span class="mat-pill mat-pill--error">@T["Drive.Broken"]</span><small class="bi-sub">@Model.Problem</small>}</dd>
+                <dt>@T["Source.Url"]</dt><dd><a href="@drive.Address" target="_blank" rel="noopener noreferrer">@drive.Address</a></dd>
+                <dt>@T["Nav.Account"]</dt><dd>@drive.Name<small class="bi-sub">@drive.Email</small></dd>
+                <dt>@T["Drive.Since"]</dt><dd>@UiDates.Stamp(drive.Since)</dd>
+            </dl>
+        </div>
+    </div>
+    <form method="post" class="mat-actions" action="/account/drive?handler=Leave" asp-antiforgery="true">
+        <a class="mat-btn mat-btn--secondary" href="/account/drive?renew=true">@UiHtml.Icon("refresh")<span>@T["App.Renew"]</span></a>
+        <button class="mat-btn mat-btn--ghost" type="submit" data-confirm="@T["Drive.Leave.Text"]" data-confirm-ok="@T["Drive.Leave"]" data-confirm-danger>@UiHtml.Icon("x")<span>@T["Drive.Leave"]</span></button>
+    </form>
+}
+else
+{
+    <form class="mat-form" method="post" action="@Model.Own" asp-antiforgery="true" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card">
+            <div class="mat-card__body mat-form">
+                <p>@T["Drive.Text"]</p>
+                <mat-field name="Url" kind="url" label="@T["Drive.Url"]" required value="@Model.Address" maxlength="300" placeholder="https://drive.example.com" hint="@T["Drive.Url.Hint"]" />
+            </div>
+        </div>
+        <mat-buttons save="@T["Drive.Connect"]" />
+    </form>
+}

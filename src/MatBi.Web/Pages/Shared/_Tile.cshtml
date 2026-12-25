@@ -1,0 +1,122 @@
+@model TileView
+@{
+    var tile = Model.Tile;
+    var asks = DashboardRules.Shape(tile.Kind).Asks;
+    var menu = "bi-menu-" + tile.Id;
+    var fine = Model.Problem is null;
+}
+@if (Model.Title is { } title)
+{
+    <header class="bi-box__head">
+        <div class="bi-box__title">
+            <h2 title="@title">@title</h2>
+            @if (fine && Model.Path.Count > 0)
+            {
+                <nav class="bi-path" aria-label="@T["Board.Path"]">
+                    <button type="button" data-up="0">@T["Board.Top"]</button>
+                    @for (var i = 0; i < Model.Path.Count; i++)
+                    {
+                        @UiHtml.Icon("chevron-right")
+                        if (i < Model.Path.Count - 1)
+                        {
+                            <button type="button" data-up="@(i + 1)">@Model.Path[i]</button>
+                        }
+                        else
+                        {
+                            <span aria-current="true">@Model.Path[i]</span>
+                        }
+                    }
+                </nav>
+            }
+            else if (Model.Sub is { } sub)
+            {
+                <p class="bi-box__sub">@sub</p>
+            }
+        </div>
+        @if (asks && fine && !Model.Place.Edits)
+        {
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm bi-box__menu" data-menu-toggle="@menu" data-menu-place="bottom" aria-haspopup="menu" aria-expanded="false" aria-label="@T["Tile.Menu", Model.Name]">@UiHtml.Icon("more-horizontal")</button>
+        }
+    </header>
+}
+<div class="bi-box__body">
+    @if (Model.Problem is { } problem)
+    {
+        if (Model.Place.Edits)
+        {
+            <div class="bi-unfinished">@BoardTexts.Icon(tile.Kind)<p>@problem</p></div>
+        }
+        else
+        {
+            <partial name="_TileProblem" model="problem" />
+        }
+    }
+    else if (Model.IsEmpty)
+    {
+        <div class="bi-nothing"><p>@T["Tile.Nothing"]</p></div>
+    }
+    else
+    {
+        switch (tile.Kind)
+        {
+            case TileKind.Number:
+                <partial name="_TileNumber" />
+                break;
+            case TileKind.Gauge:
+                <partial name="_TileGauge" />
+                break;
+            case TileKind.Table:
+                <partial name="_TileTable" />
+                break;
+            case TileKind.Pivot:
+                <partial name="_TilePivot" />
+                break;
+            case TileKind.Heat:
+                <partial name="_TileHeat" />
+                break;
+            case TileKind.Text:
+                <div class="bi-text">@BoardTexts.Html(tile.Text!)</div>
+                break;
+            case TileKind.Image:
+                <img class="bi-image @(tile.Cover ? "is-cover" : null)" src="@(Model.Place.Edits ? $"{Model.Place.Address}?handler=Image&image={tile.Image}" : $"{Model.Place.Address}?handler=Image&tile={tile.Id}&version={Uri.EscapeDataString(Model.Place.Version ?? "")}")" alt="@(tile.Alt ?? "")" />
+                break;
+            default:
+                <partial name="_TileChart" />
+                break;
+        }
+    }
+</div>
+@if (fine && asks && (Model.Data.Unreached.Count > 0 || Model.Data.Result?.More == true && tile.Kind != TileKind.Table || Model.Data.Pivot?.More == true))
+{
+    <footer class="bi-box__foot">
+        @if (Model.Data.Unreached.Count > 0)
+        {
+            <p>@UiHtml.Icon("filter")<span>@T["Tile.Unreached", string.Join(", ", Model.Data.Unreached)]</span></p>
+        }
+        @if (Model.Data.Result?.More == true && tile.Kind != TileKind.Table || Model.Data.Pivot?.More == true)
+        {
+            <p>@UiHtml.Icon("info")<span>@T["Tile.More"]</span></p>
+        }
+    </footer>
+}
+@if (asks && fine && !Model.Place.Edits)
+{
+    <div class="mat-menu" id="@menu" role="menu" aria-label="@T["Tile.Menu", Model.Name]" hidden>
+        @if (Model.HasPicture && !Model.IsEmpty)
+        {
+            <button type="button" class="mat-menu__item" role="menuitem" data-as="table">@UiHtml.Icon("table")<span>@T["Tile.AsTable"]</span></button>
+            <button type="button" class="mat-menu__item" role="menuitem" data-as="chart">@UiHtml.Icon("chart-column")<span>@T["Tile.AsChart"]</span></button>
+        }
+        @if (Model.Place.Rows)
+        {
+            <button type="button" class="mat-menu__item" role="menuitem" data-all-rows>@UiHtml.Icon("list")<span>@T["Board.Rows"]</span></button>
+        }
+        <button type="button" class="mat-menu__item" role="menuitem" data-enlarge>@UiHtml.Icon("zoom-in")<span>@T["Board.Large"]</span></button>
+        @if (Model.Place.Files && !Model.IsEmpty)
+        {
+            <hr class="mat-menu__sep" />
+            <button type="button" class="mat-menu__item" role="menuitem" data-file="Excel">@UiHtml.Icon("download")<span>@T["File.Excel"]</span></button>
+            <button type="button" class="mat-menu__item" role="menuitem" data-file="Csv">@UiHtml.Icon("download")<span>@T["File.Csv"]</span></button>
+        }
+    </div>
+}

@@ -1,0 +1,24 @@
+@model TileView
+@{
+    var picture = Model.Picture();
+    var (heads, lines) = Model.Behind();
+    var clicks = !Model.Place.Edits;
+}
+<div class="bi-chart-wrap" data-view="chart"><div class="bi-draw" data-chart="@picture" data-deeper="@(Model.Data.GoesDeeper ? "yes" : "no")" role="img" aria-label="@Model.Name. @T["Tile.Chart.Label"]"></div></div>
+<div class="bi-scroll" data-view="table" tabindex="0" role="region" aria-label="@Model.Name" hidden>
+    <table class="bi-data bi-data--tile">
+        <thead><tr>@foreach (var (head, index) in heads.Select((x, i) => (x, i))) {<th scope="col" class="@(index > 0 ? "bi-num" : null)">@head</th>}</tr></thead>
+        <tbody>
+            @foreach (var (text, points, cells) in lines)
+            {
+                <tr class="@(Model.IsChosen(points) ? "is-chosen" : null)">
+                    <th scope="row">@if (points is not null && clicks)
+                    {<button type="button" class="bi-pick" data-points="@points" data-deeper="@(Model.Data.GoesDeeper ? "yes" : "no")" aria-pressed="@(Model.IsChosen(points) ? "true" : "false")">@text</button>}
+                    else
+                    {@text}</th>
+                    @foreach (var cell in cells) {<td class="bi-num">@cell</td>}
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

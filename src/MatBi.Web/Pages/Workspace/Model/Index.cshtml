@@ -1,0 +1,59 @@
+@page "/w/{workspace}/model"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Model"];
+    var drawing = Model.Drawing;
+}
+@if (drawing.Boxes.Count > 0)
+{
+    <div class="mat-card"><div class="mat-card__body bi-model-wrap" tabindex="0" role="region" aria-label="@T["Join.Drawing"]">
+        <svg class="bi-model" width="@drawing.Width" height="@drawing.Height" viewBox="0 0 @drawing.Width @drawing.Height" role="img" aria-label="@T["Join.Drawing"]">
+            @foreach (var line in drawing.Lines)
+            {
+                <g><path d="@line.Path" class="@(line.Broken ? "is-broken" : null)" /><text class="bi-model__end" x="@(line.X1 + 6)" y="@(line.Y1 - 6)">n</text><text class="bi-model__end" x="@(line.X2 - 12)" y="@(line.Y2 - 6)">1</text></g>
+            }
+            @foreach (var box in drawing.Boxes)
+            {
+                <g><rect x="@box.X" y="@box.Y" width="@ModelDrawing.BoxWidth" height="@ModelDrawing.BoxHeight" rx="8" /><text x="@(box.X + ModelDrawing.BoxWidth / 2)" y="@(box.Y + 25)" text-anchor="middle">@box.Name</text></g>
+            }
+        </svg>
+    </div></div>
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Found is { } found)
+{
+    <partial name="_Suggestions" model="found" />
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("network") : new EmptyStateModel("network", T["Relationship.Empty"], T["Relationship.Empty.Text"], true, Model.Here("/model/new"), T["Relationship.New"]))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Relationship.Many"]">
+            <thead>
+                <tr><th scope="col">@T["Relationship.From"]</th><th scope="col">@T["Relationship.To"]</th><th scope="col">@T["Relationship.State"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Relationship.From"]" class="mat-table__primary"><a href="@Model.Here("/model/" + line.Id)">@line.FromTable</a><small class="bi-sub">@line.FromColumn</small></td>
+                        <td data-label="@T["Relationship.To"]" class="mat-table__keep-label">@line.ToTable<small class="bi-sub">@line.ToColumn</small></td>
+                        <td data-label="@T["Relationship.State"]" class="mat-table__keep-label"><span class="mat-pill @(line.Problem is null ? "mat-pill--ok" : "mat-pill--error")">@T[line.Problem is null ? "Relationship.Works" : "Relationship.Broken"]</span></td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="@Model.Here("/model/new")">@UiHtml.Icon("plus")<span>@T["Relationship.New"]</span></a>
+        @if (Model.MayAsk)
+        {
+            <form method="post" action="@Model.Here("/model?handler=Suggest")" asp-antiforgery="true"><button type="submit" class="mat-btn mat-btn--secondary">@UiHtml.Icon("sparkles")<span>@T["Ai.Suggest"]</span></button></form>
+        }
+    </div>
+</div>

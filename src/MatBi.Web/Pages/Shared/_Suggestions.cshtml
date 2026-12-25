@@ -1,0 +1,14 @@
+@model Suggestions
+@* What the AI proposes, ticked by the person. Nothing of it exists before the button is pressed. *@
+<form class="mat-form" method="post" action="@(Model.Page)?handler=Apply" asp-antiforgery="true" id="suggestions">
+    <div class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <h2 class="mat-card__title">@UiHtml.Icon("sparkles") @T["Ai.Suggestions"]</h2>
+            @foreach (var line in Model.Lines)
+            {
+                <label class="mat-check"><input type="checkbox" name="Pick" value="@line.Value" checked /><span class="mat-check__text">@line.Label<small class="bi-sub">@line.Sub</small></span></label>
+            }
+            <div class="mat-btn-row"><button type="submit" class="mat-btn mat-btn--primary">@T["Ai.Suggestions.Apply"]</button><a class="mat-btn mat-btn--secondary" href="@Model.Page">@T["Ai.Suggestions.Drop"]</a></div>
+        </div>
+    </div>
+</form>

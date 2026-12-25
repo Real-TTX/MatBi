@@ -1,0 +1,8 @@
+@model QuerySelection
+<mat-field name="pk" kind="select" label="@T["Explore.Period"]" options="@QuerySelection.PeriodChoices" value="@(Model.Period?.ToString() ?? "")" />
+<mat-field name="from" kind="date" label="@T["Explore.From"]" value="@Model.From" show-if="pk" show-value="Between" />
+<mat-field name="to" kind="date" label="@T["Explore.To"]" value="@Model.To" show-if="pk" show-value="Between" />
+@if (Model.DateChoices.Count > 1)
+{
+    <mat-field name="p" kind="picker" label="@T["Explore.PeriodColumn"]" options="@Model.DateChoices" value="@Model.PeriodColumn" placeholder="@T["Explore.PeriodColumn.Auto"]" show-if="pk" show-value="@string.Join(",", Enum.GetNames<PeriodKind>())" />
+}

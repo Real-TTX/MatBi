@@ -1,0 +1,33 @@
+@model (IReadOnlyList<DashboardView> All, bool Stars)
+@* Dashboards as cards with a small drawing. The star is a form of its own, so it does not stand in the link. *@
+<div class="bi-boards">
+    @foreach (var item in Model.All)
+    {
+        var at = $"/w/{item.Workspace}/dashboards/{item.Id}";
+        <article class="mat-card bi-boardcard">
+            @BoardSketch.Of(item.Sketch)
+            <div class="bi-boardcard__foot">
+                <span class="bi-tile__text"><a class="bi-boardcard__link" href="@(item.Published is null ? at + "/edit" : at)">@item.Name</a><small>@(Model.Stars ? item.Description : item.Place?.Name ?? T["Shared.Title"])</small></span>
+                @if (Model.Stars && item.Limited)
+                {
+                    <span class="bi-boardcard__lock" title="@T["Share.Limited"]">@UiHtml.Icon("lock")<span class="mat-sr-only">@T["Share.Limited"]</span></span>
+                }
+                @if (item.Edits && (item.Published is null || item.Changed))
+                {
+                    <span class="mat-pill">@T[item.Published is null ? "Dashboards.Draft" : "Dashboards.Changed"]</span>
+                }
+                @if (Model.Stars)
+                {
+                    <form method="post" action="@at?handler=Favourite" asp-antiforgery="true">
+                        <input type="hidden" name="on" value="@(item.Favourite ? "false" : "true")" /><input type="hidden" name="back" value="list" />
+                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon bi-star @(item.Favourite ? "is-on" : null)" aria-pressed="@(item.Favourite ? "true" : "false")" aria-label="@T["Dashboards.Favourite.Of", item.Name]" title="@T["Dashboards.Favourite"]">@UiHtml.Icon("star")</button>
+                    </form>
+                }
+                else if (item.Favourite)
+                {
+                    <span class="bi-star is-on" aria-hidden="true">@UiHtml.Icon("star")</span>
+                }
+            </div>
+        </article>
+    }
+</div>

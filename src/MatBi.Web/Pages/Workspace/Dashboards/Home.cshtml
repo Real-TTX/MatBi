@@ -1,0 +1,20 @@
+@page "/w/{workspace}/dashboards/{line}/home"
+@model HomeModel
+@{
+    ViewData["Title"] = T["Home.Pin"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { Model.List, new(Model.Dashboard.Name, Model.At()) };
+}
+<form class="mat-form" method="post" action="@Model.At("/home")" asp-antiforgery="true">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Mine" kind="picker" multiple clearable label="@T["Home.Mine"]" options="@Model.Choices" value="@Model.Mine" placeholder="@T["Home.None"]" />
+            @if (Model.Gives)
+            {
+                <mat-field name="Everyone" kind="picker" multiple clearable label="@T["Home.Everyone"]" options="@Model.Choices" value="@Model.Everyone" placeholder="@T["Home.None"]" hint="@T["Home.Everyone.Hint"]" />
+            }
+        </div>
+    </div>
+    <mat-buttons save="@T["Page.Save"]" back="@Model.At()" />
+</form>

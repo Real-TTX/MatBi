@@ -1,0 +1,87 @@
+@page "/w/{workspace}/sources/{source}"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Source.New"] : Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Sources"], Model.Here("/sources")) };
+    var kind = Model.Kind;
+}
+@if (Model.Fresh)
+{
+    <div class="bi-tiles bi-first">
+        <a class="mat-card bi-tile" href="@Model.Here("/sources/app")"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("apps")</span><span class="bi-tile__text"><strong>@T["App.Connect"]</strong><small>@T["App.Connect.Text"]</small></span></a>
+        <a class="mat-card bi-tile" href="@Model.Here("/sources/drive")"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("cloud")</span><span class="bi-tile__text"><strong>@T["Drive.From"]</strong><small>@T["Drive.From.Text"]</small></span></a>
+    </div>
+}
+<form class="mat-form" method="post" action="@Model.Here("/sources/" + Model.Source)" asp-antiforgery="true" enctype="multipart/form-data" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    @if (Model.Works)
+    {
+        <div class="mat-alert mat-alert--success" role="status">@UiHtml.Icon("check-circle")<div>@T["Source.Works"]</div></div>
+    }
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <input type="hidden" name="SealedSecret" value="@Model.SealedSecret" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            @if (Model.Fresh)
+            {
+                <mat-field name="Kind" kind="select" label="@T["Source.Kind"]" required options="@Model.Kinds" value="@Model.Kind" />
+            }
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            @if (kind == SourceKind.Drive)
+            {
+                <dl class="mat-kv"><dt>@T[Model.IsFolder ? "Drive.Folder" : "Source.File"]</dt><dd>@Model.FileName</dd><dt>MatDrive</dt><dd>@Model.Account</dd></dl>
+                <div><a class="mat-btn mat-btn--secondary" href="@Model.Here("/sources/drive?source=" + Model.Source)">@UiHtml.Icon("folder")<span>@T["Drive.Other"]</span></a></div>
+            }
+            @if (Model.Fresh || kind == SourceKind.File)
+            {
+                <mat-field name="Upload" kind="file" label="@T["Source.File"]" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls" hint="@(Model.FileName is null ? null : T["Source.File.Now", Model.FileName])" show-if="@(Model.Fresh ? "Kind" : null)" show-value="File" />
+            }
+            @if (Model.Fresh || kind is SourceKind.Postgres or SourceKind.SqlServer or SourceKind.MySql)
+            {
+                var when = Model.Fresh ? "Kind" : null;
+                <mat-field name="Host" label="@T["Source.Host"]" value="@Model.Host" maxlength="253" autocomplete="off" show-if="@when" show-value="Postgres,SqlServer,MySql" />
+                <mat-field name="Port" kind="number" label="@T["Source.Port"]" optional value="@Model.Port" min="1" max="65535" hint="@T["Source.Port.Hint"]" show-if="@when" show-value="Postgres,SqlServer,MySql" />
+                <mat-field name="Database" label="@T["Source.Database"]" value="@Model.Database" maxlength="128" autocomplete="off" show-if="@when" show-value="Postgres,SqlServer,MySql" />
+                <mat-field name="User" label="@T["Source.User"]" value="@Model.Login" maxlength="128" autocomplete="off" hint="@T["Source.User.Hint"]" show-if="@when" show-value="Postgres,SqlServer,MySql" />
+            }
+            @if (Model.Fresh || kind == SourceKind.Web)
+            {
+                var when = Model.Fresh ? "Kind" : null;
+                <mat-field name="Url" kind="url" label="@T["Source.Url"]" value="@Model.Address" maxlength="2000" placeholder="https://" show-if="@when" show-value="Web" />
+                <mat-field name="Header" label="@T["Source.Header"]" optional value="@Model.Header" maxlength="100" placeholder="Authorization" hint="@T["Source.Header.Hint"]" show-if="@when" show-value="Web" />
+            }
+            @if (Model.Fresh || kind is not (SourceKind.File or SourceKind.App or SourceKind.Drive))
+            {
+                <mat-field name="Secret" kind="password" label="@T["Source.Secret"]" autocomplete="off" maxlength="4000" hint="@(Model.SealedSecret is not null ? T["Source.Secret.Typed"] : Model.HasSecret ? T["Source.Secret.Kept"] : null)" show-if="@(Model.Fresh ? "Kind" : null)" show-value="Postgres,SqlServer,MySql,Web" />
+            }
+            @if (Model.Fresh || kind is SourceKind.Postgres or SourceKind.SqlServer or SourceKind.MySql)
+            {
+                <mat-field name="Encrypt" kind="switch" label="@T["Source.Encrypt"]" value="@Model.Encrypt" show-if="@(Model.Fresh ? "Kind" : null)" show-value="Postgres,SqlServer,MySql" />
+                <mat-field name="TrustCertificate" kind="check" label="@T["Source.Trust"]" value="@Model.TrustCertificate" show-if="Encrypt" show-value="true" />
+            }
+            @if (Model.Fresh || kind is not (SourceKind.File or SourceKind.App or SourceKind.Drive))
+            {
+                <div data-show-if="@(Model.Fresh ? "Kind" : null)" data-show-value="@(Model.Fresh ? "Postgres,SqlServer,MySql,Web" : null)"><button class="mat-btn mat-btn--secondary" type="submit" formaction="@Model.Here($"/sources/{Model.Source}?handler=Test")">@UiHtml.Icon("plug")<span>@T["Source.Test"]</span></button></div>
+            }
+        </div>
+    </div>
+    @if (!Model.Fresh)
+    {
+        <div class="mat-card">
+            @if (kind == SourceKind.App)
+            {
+                <div class="mat-card__body bi-done"><span>@Model.Address</span><a class="mat-btn mat-btn--secondary bi-right" href="@Model.Here($"/sources/{Model.Source}/app")">@UiHtml.Icon("apps")<span>@T["App.Offer"]</span></a></div>
+            }
+            else
+            {
+                <div class="mat-card__body bi-done"><span>@T["Source.Next"]</span><a class="mat-btn mat-btn--secondary bi-right" href="@Model.Here("/imports/new/edit?from=" + Model.Source)">@UiHtml.Icon("download")<span>@T["Import.New"]</span></a></div>
+            }
+        </div>
+        <mat-buttons save="@T["Page.Save"]" back="@Model.Here("/sources")" delete-handler="Delete" delete-confirm="@T["Source.Delete", Model.Title]" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Create"]" back="@Model.Here("/sources")" />
+    }
+</form>

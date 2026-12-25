@@ -1,0 +1,27 @@
+@model MatBi.Infrastructure.Sources.Preview
+@{
+    var places = Enumerable.Range(0, Model.Columns.Count).Select(i => Cells.Decimals(Model.Rows.Select(row => row[i]))).ToArray();
+}
+<div class="mat-table-wrap bi-data-wrap" tabindex="0" role="region" aria-label="@T["Source.Preview"]">
+    <table class="bi-data">
+        <thead>
+            <tr>
+                @foreach (var column in Model.Columns)
+                {
+                    <th scope="col" class="@(Cells.IsNumber(column.Type) ? "bi-num" : null)">@column.Name<small class="bi-sub">@T["ColumnType." + column.Type]</small></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    @for (var i = 0; i < row.Count; i++)
+                    {
+                        <td class="@(Cells.IsNumber(Model.Columns[i].Type) ? "bi-num" : null)">@Cells.Short(Cells.Text(row[i], places[i]))</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

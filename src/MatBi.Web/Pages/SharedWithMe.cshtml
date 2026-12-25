@@ -1,0 +1,17 @@
+@page "/shared"
+@model SharedWithMeModel
+@{
+    ViewData["Title"] = T["Shared.Title"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("dashboard") : new EmptyStateModel("dashboard", T["Shared.Empty"], T["Shared.Empty.Text"], true))" />
+    }
+    else
+    {
+        <partial name="_Dashboards" model="(Model.List.Lines, true)" />
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+</div>

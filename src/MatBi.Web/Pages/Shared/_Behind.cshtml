@@ -1,0 +1,34 @@
+@model (RowsBehind? Rows, string? Problem)
+@if (Model.Rows is not { } rows)
+{
+    <partial name="_TileProblem" model="Model.Problem!" />
+}
+else if (rows.Rows.Count == 0)
+{
+    <div class="bi-nothing"><p>@T["Tile.Nothing"]</p></div>
+}
+else
+{
+    var places = Enumerable.Range(0, rows.Columns.Count).Select(i => Cells.Decimals(rows.Rows.Select(row => row[i]))).ToArray();
+    var pages = (int)Math.Max(1, (rows.Total + 49) / 50);
+    <p class="bi-count">@T[rows.Total == 1 ? "Board.Rows.One" : "Board.Rows.Count", rows.Table, UiHtml.Number(rows.Total)]</p>
+    <div class="bi-scroll" tabindex="0" role="region" aria-label="@T["Board.Rows"]">
+        <table class="bi-data">
+            <thead><tr>@foreach (var column in rows.Columns) {<th scope="col" class="@(Cells.IsNumber(column.Type) ? "bi-num" : null)">@column.Name</th>}</tr></thead>
+            <tbody>
+                @foreach (var row in rows.Rows)
+                {
+                    <tr>@for (var i = 0; i < row.Count; i++) {<td class="@(Cells.IsNumber(rows.Columns[i].Type) ? "bi-num" : null)">@Cells.Short(Cells.Text(row[i], places[i]))</td>}</tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (pages > 1)
+    {
+        <div class="bi-turn">
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-rows-page="@(rows.Page - 1)" disabled="@(rows.Page <= 1)" aria-label="@T["Board.PageBefore"]">@UiHtml.Icon("chevron-left")</button>
+            <span>@T["Board.PageOf", UiHtml.Number(rows.Page), UiHtml.Number(pages)]</span>
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-rows-page="@(rows.Page + 1)" disabled="@(rows.Page >= pages)" aria-label="@T["Board.PageAfter"]">@UiHtml.Icon("chevron-right")</button>
+        </div>
+    }
+}

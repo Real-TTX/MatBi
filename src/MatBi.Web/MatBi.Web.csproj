@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Pages, sign-in cookie, endpoints. No SQL, no DbContext here. -->
+  <ItemGroup>
+    <Using Include="MatBi.Core" />
+    <Using Include="MatUi.Razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../MatBi.Core/MatBi.Core.csproj" />
+    <ProjectReference Include="../MatBi.Infrastructure/MatBi.Infrastructure.csproj" />
+    <ProjectReference Include="../../lib/MatUi/MatUi.csproj" />
+    <!-- for the copied package MatPlatform/ -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!-- the tools for MatAi: an MCP server, the official SDK -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <!-- PDF, MIT licence without conditions on size or revenue; the font beside it is Lato, SIL Open Font License -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatBi.Tests" />
+    <EmbeddedResource Include="Texts/*.json" />
+    <EmbeddedResource Include="Documents/Fonts/*.ttf" LogicalName="%(Filename)" />
+    <None Include="Documents/Fonts/OFL.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Content Remove="Texts/*.json" />
+    <None Remove="Texts/*.json" />
+  </ItemGroup>
+
+</Project>

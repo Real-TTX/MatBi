@@ -1,0 +1,18 @@
+@page "/account"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Account"];
+    ViewData["Narrow"] = true;
+}
+<partial name="_AccountTabs" />
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.PersonName" autocomplete="name" />
+            <mat-field name="Language" kind="select" label="@T["Shell.Language"]" options="@Model.LanguageChoices" value="@Model.Language" />
+            <dl class="mat-kv"><dt>@T["Login.Email"]</dt><dd>@Model.Person.Email</dd><dt>@T["People.Role"]</dt><dd>@T["Role." + Model.Person.Role]</dd></dl>
+        </div>
+    </div>
+    <mat-buttons save="@T["Page.Save"]" />
+</form>

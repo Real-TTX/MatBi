@@ -1,0 +1,35 @@
+@page "/workspaces"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Workspaces"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total == 0 ? WorkspaceEmpty.For(Model.Person) : Model.List.Nothing("briefcase"))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Workspaces"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Page.Description"]</th><th scope="col">@T["Access.Level"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><svg class="mat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="@line.Colour" /></svg><a href="/w/@line.Id">@line.Name</a></div></td>
+                        <td data-label="@T["Page.Description"]">@(line.Description ?? "–")</td>
+                        <td data-label="@T["Access.Level"]" class="mat-table__keep-label">@T["Level." + line.Level]</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    @if (Model.Person.Can(Right.CreateWorkspaces) && Model.List.Toolbar.Total > 0)
+    {
+        <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/workspaces/new">@UiHtml.Icon("plus")<span>@T["Workspace.New"]</span></a></div>
+    }
+</div>

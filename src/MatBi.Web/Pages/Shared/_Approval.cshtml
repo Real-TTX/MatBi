@@ -1,0 +1,22 @@
+@model ApprovalPage
+<form class="mat-form" method="post" action="@(Model.Own + (Model.Own.Contains('?') ? "&" : "?") + "handler=Look")" asp-antiforgery="true" data-approval="@Model.Interval">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Ticket" value="@Model.Ticket" />
+    <input type="hidden" name="AppName" value="@Model.AppName" />
+    <input type="hidden" name="Code" value="@Model.Code" />
+    <input type="hidden" name="Link" value="@Model.Link" />
+    <input type="hidden" name="Interval" value="@Model.Interval" />
+    @foreach (var (name, value) in Model.Fields)
+    {
+        <input type="hidden" name="@name" value="@value" />
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <h2 class="mat-card__title">@T["App.Approve", Model.AppName]</h2>
+            <p>@T["App.Approve.Text"]</p>
+            <p class="bi-approval" id="code">@Model.Code</p>
+            <div class="mat-btn-row"><a class="mat-btn mat-btn--primary" href="@Model.Confirm" target="_blank" rel="noopener noreferrer">@UiHtml.Icon("external")<span>@T["App.Open", Model.AppName]</span></a><button class="mat-btn mat-btn--secondary" type="submit">@T["App.Done"]</button></div>
+            <p class="bi-sub">@Model.Confirm?.Host</p>
+        </div>
+    </div>
+</form>

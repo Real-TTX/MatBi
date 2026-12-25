@@ -1,0 +1,8 @@
+@model ICalendarFields
+@{
+    var states = Holidays.States.Select(x => new Choice(x.Length == 0 ? "DE" : x, T["State." + (x.Length == 0 ? "DE" : x)])).ToList();
+}
+<mat-field name="FromYear" kind="number" label="@T["Table.FromYear"]" required value="@Model.FromYear" min="@Holidays.FirstYear" max="@Holidays.LastYear" />
+<mat-field name="ToYear" kind="number" label="@T["Table.ToYear"]" required value="@Model.ToYear" min="@Holidays.FirstYear" max="@Holidays.LastYear" />
+<mat-field name="State" kind="select" label="@T["Table.Holidays"]" options="@states" value="@Model.State" />
+<mat-field name="More" kind="picker" multiple clearable label="@T["Table.MoreStates"]" optional options="@states" value="@Model.More" placeholder="@T["Page.Choose"]" hint="@T["Table.MoreStates.Hint"]" />

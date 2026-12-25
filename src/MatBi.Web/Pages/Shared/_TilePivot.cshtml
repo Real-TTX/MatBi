@@ -1,0 +1,76 @@
+@model TileView
+@{
+    var pivot = Model.Pivot;
+    var (deepest, many) = (pivot.Rows.Count, pivot.Measures.Count > 1);
+    var clicks = !Model.Place.Edits;
+}
+<div class="bi-scroll" tabindex="0" role="region" aria-label="@Model.Name">
+    <table class="bi-data bi-data--tile bi-pivot">
+        <thead>
+            @if (pivot.Column is { } across)
+            {
+                <tr>
+                    <th scope="col" rowspan="@(many ? 2 : 1)">@string.Join(" › ", pivot.Rows.Select(Cells.Heading))</th>
+                    @foreach (var column in pivot.Columns)
+                    {
+                        <th scope="colgroup" colspan="@pivot.Measures.Count" class="bi-num">@Cells.Key(column, across.Grain)</th>
+                    }
+                    <th scope="colgroup" colspan="@pivot.Measures.Count" class="bi-num">@T["Explore.Total"]</th>
+                </tr>
+            }
+            @if (pivot.Column is null || many)
+            {
+                <tr class="@(pivot.Column is null ? null : "bi-pivot__second")">
+                    @if (pivot.Column is null)
+                    {
+                        <th scope="col">@string.Join(" › ", pivot.Rows.Select(Cells.Heading))</th>
+                    }
+                    @for (var i = 0; i <= pivot.Columns.Count; i++)
+                    {
+                        foreach (var measure in pivot.Measures)
+                        {
+                            <th scope="col" class="bi-num">@measure.Name</th>
+                        }
+                    }
+                </tr>
+            }
+        </thead>
+        <tbody>
+            @foreach (var line in pivot.Lines)
+            {
+                var depth = line.Keys.Count;
+                var points = Model.Points(line);
+                <tr class="d@(depth)@(depth < deepest ? " is-group" : null)@(Model.IsChosen(points) ? " is-chosen" : null)" data-depth="@depth">
+                    <th scope="row"><span class="bi-pivot__label">@if (depth < deepest)
+                    {<button type="button" class="bi-fold" data-fold aria-expanded="true" aria-label="@T["Tile.Fold", Cells.Key(line.Keys[^1], pivot.Rows[depth - 1].Grain)]">@UiHtml.Icon("chevron-down")</button>}
+                    @if (clicks)
+                    {<button type="button" class="bi-pick" data-points="@points" aria-pressed="@(Model.IsChosen(points) ? "true" : "false")">@Cells.Key(line.Keys[^1], pivot.Rows[depth - 1].Grain)</button>}
+                    else
+                    {@Cells.Key(line.Keys[^1], pivot.Rows[depth - 1].Grain)}</span></th>
+                    @{ Numbers(line); }
+                </tr>
+            }
+        </tbody>
+        @if (pivot.Total is { } total)
+        {
+            <tfoot><tr><th scope="row">@T["Explore.Total"]</th>@{ Numbers(total); }</tr></tfoot>
+        }
+    </table>
+</div>
+@functions {
+    private void Numbers(PivotLine line)
+    {
+        foreach (var cell in line.Cells)
+        {
+            for (var i = 0; i < Model.Pivot.Measures.Count; i++)
+            {
+                <td class="bi-num" data-label="@Model.Pivot.Measures[i].Name">@(cell[i] is { } value ? TileView.Text(Model.Pivot.Measures[i], value) : "")</td>
+            }
+        }
+
+        for (var i = 0; i < Model.Pivot.Measures.Count; i++)
+        {
+            <td class="bi-num @(Model.Pivot.Column is null ? null : "bi-pivot__whole")" data-label="@Model.Pivot.Measures[i].Name">@TileView.Text(Model.Pivot.Measures[i], line.Whole[i])</td>
+        }
+    }
+}

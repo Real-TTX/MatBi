@@ -1,0 +1,17 @@
+@page "/w/{workspace}/sources/drive"
+@model DriveModel
+@{
+    ViewData["Title"] = T["Drive.Choose"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = Model.Name is null ? new Crumb[] { new(T["Nav.Sources"], Model.Here("/sources")) } : new Crumb[] { new(T["Nav.Sources"], Model.Here("/sources")), new(Model.Name, Model.Here("/sources/" + Model.Source)) };
+}
+<form class="mat-form" method="post" action="@Model.At(Model.Folder)" asp-antiforgery="true">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <partial name="_DriveFolder" model="Model.Picker" />
+    @if (Model.Picker.Folder is { HasData: true })
+    {
+        <div class="mat-card">
+            <div class="mat-card__body bi-done"><span>@T["Drive.All"]</span><button class="mat-btn mat-btn--secondary bi-right" type="submit">@UiHtml.Icon("folder")<span>@T["Drive.All.Take"]</span></button></div>
+        </div>
+    }
+</form>

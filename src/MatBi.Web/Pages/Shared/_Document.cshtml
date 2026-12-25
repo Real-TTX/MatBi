@@ -1,0 +1,71 @@
+@inject Assets Assets
+@* The frame of every page: head, icons, messages, script. _Layout (with the menu) and _LayoutPublic (a card) stand in it. *@
+@{
+    var title = ViewData["Title"] as string;
+    var app = ViewData["Bare"] is not true; // behind a link, or in a frame of another site, there is nothing to install
+}
+<!DOCTYPE html>
+<html lang="@PageTexts.Language" data-app="matbi" data-look="airy"
+      data-dlg-ok="@T["Dialog.Ok"]" data-dlg-cancel="@T["Dialog.Cancel"]" data-dlg-close="@T["Dialog.Close"]" data-dlg-confirm="@T["Dialog.Confirm"]" data-dlg-notice="@T["Dialog.Notice"]" data-dlg-input="@T["Dialog.Input"]"
+      data-copied="@T["Dialog.Copied"]" data-msg-required="@T["Form.Required"]" data-msg-type="@T["Form.Type"]" data-msg-range="@T["Form.Range"]" data-msg-pattern="@T["Form.Pattern"]" data-msg-incomplete="@T["Form.Incomplete"]">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    @if (ViewData["Refresh"] is int seconds)
+    {
+        <meta http-equiv="refresh" content="@seconds" />
+    }
+    <title>@(title is null ? "MatBi" : $"{title} – MatBi")</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/favicon.svg" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" asp-append-version="true" />
+    @if (app)
+    {
+        <link rel="manifest" href="~/manifest.webmanifest" />
+    }
+    <meta name="theme-color" content="#e6e7f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151520" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="MatBi" />
+    <script src="@UiAssets.BootScript" asp-append-version="true"></script>
+    @foreach (var stylesheet in UiAssets.Stylesheets)
+    {
+        <link rel="stylesheet" href="@stylesheet" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/matbi.css" asp-append-version="true" />
+    @if (ViewData["Script"] is not null)
+    {
+        <link rel="stylesheet" href="~/css/grid.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/board.css" asp-append-version="true" />
+    }
+    @if (ViewData["Style"] is string style)
+    {
+        <link rel="stylesheet" href="~/css/@style" asp-append-version="true" />
+    }
+</head>
+<body>
+    <a class="mat-skip" href="#main">@T["Shell.Skip"]</a>
+    @Html.Raw(Assets.Sprite)
+
+    @RenderBody()
+
+    @if (TempData["Flash"] is string flash)
+    {
+        <div data-toast="@flash" data-tone="success" hidden></div>
+    }
+    @if (TempData["FlashError"] is string flashError)
+    {
+        <div data-toast="@flashError" data-tone="danger" hidden></div>
+    }
+    <script src="@UiAssets.Script" asp-append-version="true"></script>
+    @if (ViewData["Script"] is string script)
+    {
+        <script src="~/lib/echarts/echarts.min.js" asp-append-version="true"></script>
+        <script type="module" src="~/js/@script" asp-append-version="true"></script>
+    }
+    @if (app)
+    {
+        <script src="~/js/app.js" asp-append-version="true"></script>
+    }
+</body>
+</html>

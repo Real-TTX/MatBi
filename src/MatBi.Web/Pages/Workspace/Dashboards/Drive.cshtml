@@ -1,0 +1,18 @@
+@page "/w/{workspace}/dashboards/{line}/drive"
+@model DriveModel
+@{
+    ViewData["Title"] = T["Drive.Store"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { Model.List, new(Model.Dashboard.Name, Model.Home) };
+}
+<form class="mat-form" method="post" action="@Model.At(Model.Folder)" asp-antiforgery="true">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <partial name="_DriveFolder" model="Model.Picker" />
+    @if (Model.Picker.Folder is not null)
+    {
+        <div class="mat-card">
+            <div class="mat-card__body mat-form"><mat-field name="What" kind="radios" label="@T["Drive.What"]" options="@Model.Choices" value="@Model.What" /></div>
+        </div>
+        <mat-buttons save="@T["Drive.Here"]" back="@Model.Home" />
+    }
+</form>

@@ -1,0 +1,21 @@
+@page "/invitation/{token}"
+@model InvitationModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = Model.Found is null ? T["Link.Dead"] : T["Invitation.Title"];
+    ViewData["Sub"] = Model.Found is null ? T["Invitation.Dead"] : Model.Found.Email;
+}
+@if (Model.Found is null)
+{
+    <a class="mat-btn mat-btn--primary mat-btn--block" href="/">@UiHtml.Icon("home")<span>@T["Error.Home"]</span></a>
+}
+else
+{
+    <form class="mat-form" method="post" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <input type="hidden" name="username" value="@Model.Found.Email" autocomplete="username" />
+        <mat-field name="Name" label="@T["Register.Name"]" required value="@Model.Name" autocomplete="name" maxlength="@Limits.PersonName" msg-required="@T["Register.Name.Required"]" />
+        <partial name="_Password" model="@(new PasswordField(New: true))" />
+        <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@UiHtml.Icon("user")<span>@T["Register.Submit"]</span></button>
+    </form>
+}

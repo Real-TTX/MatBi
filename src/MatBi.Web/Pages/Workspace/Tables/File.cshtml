@@ -1,0 +1,16 @@
+@page "/w/{workspace}/tables/file"
+@model FileModel
+@{
+    ViewData["Title"] = T["Table.FromFile"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")) };
+}
+<form class="mat-form" method="post" enctype="multipart/form-data" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="File" kind="file" label="@T["Source.File"]" required accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls" hint="@T["Table.File.Hint"]" />
+        </div>
+    </div>
+    <mat-buttons save="@T["Table.File.Load"]" save-icon="upload" back="@Model.Here("/tables")" />
+</form>

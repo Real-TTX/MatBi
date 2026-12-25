@@ -1,0 +1,34 @@
+@page "/admin/ai/log/{run:long}"
+@model RunModel
+@{
+    var run = Model.Run;
+    ViewData["Title"] = T["AiAction." + run.Line.Action];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Ai"], "/admin/ai"), new(T["Ai.Log"], "/admin/ai/log") };
+}
+<div class="mat-card">
+    <div class="mat-card__body">
+        <dl class="mat-kv">
+            <dt>@T["Ai.Run.State"]</dt><dd>@T["AiStatus." + run.Line.Status]</dd>
+            @if (run.Error is not null)
+            {
+                <dt>@T["Ai.Run.Error"]</dt><dd>@run.Error</dd>
+            }
+            <dt>@T["Ai.Run.When"]</dt><dd>@UiDates.Stamp(run.Line.StartDate)</dd>
+            <dt>@T["Ai.Run.Seconds"]</dt><dd>@UiHtml.Number((long)Math.Ceiling((run.EndDate - run.Line.StartDate).TotalSeconds)) s</dd>
+            <dt>@T["Ai.Run.Who"]</dt><dd>@(run.Line.Person ?? T[run.Line.Stranger ? "Ai.Run.Stranger" : "Ai.Run.Gone"])</dd>
+            @if (run.Workspace is not null)
+            {
+                <dt>@T["Shell.Workspace"]</dt><dd>@run.Workspace</dd>
+            }
+            <dt>@T["Ai.Provider"]</dt><dd>@run.Line.Provider</dd>
+            <dt>@T["Ai.Model"]</dt><dd>@run.Line.Model</dd>
+            <dt>@T["Ai.Run.Tokens"]</dt><dd>@(run.Line.Estimated ? "≈ " : "")@UiHtml.Number(run.Line.Tokens)</dd>
+        </dl>
+    </div>
+</div>
+@if (run.Steps.Count > 0)
+{
+    <h2 class="bi-section">@T["Ai.Run.Steps"]</h2>
+    <pre class="mat-code bi-link">@string.Join("\n", run.Steps)</pre>
+}

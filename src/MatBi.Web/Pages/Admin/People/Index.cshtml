@@ -1,0 +1,51 @@
+@page "/admin/people"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.People"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@Model.List.Nothing("user")" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.People"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["People.Role"]</th><th scope="col">@T["People.LastSeen"]</th><th scope="col"><span class="mat-sr-only">@T["Page.Actions"]</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("user")</span><span><a href="/admin/people/@line.Id">@line.Name</a>@if (line.Disabled) { <text> </text><span class="mat-pill mat-pill--warn">@T["People.Closed"]</span> }<small class="bi-sub">@line.Email</small></span></div></td>
+                        <td data-label="@T["People.Role"]" class="mat-table__keep-label">@T["Role." + line.Role]</td>
+                        <td data-label="@T["People.LastSeen"]" class="mat-table__keep-label">@T.Ago(line.LastSeenAt)</td>
+                        <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/admin/people/@line.Id" aria-label="@T["Page.Edit.Of", line.Name]" data-tip="@T["Page.Edit"]">@UiHtml.Icon("edit")</a></div></td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="/admin/people/invite">@UiHtml.Icon("plus")<span>@T["People.Invite"]</span></a></div>
+</div>
+@if (Model.Invitations.Count > 0)
+{
+    <h2 class="bi-section">@T["People.Invitations"]</h2>
+    <mat-table caption="@T["People.Invitations"]">
+        <thead><tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["People.Role"]</th><th scope="col">@T["People.Until"]</th><th scope="col"><span class="mat-sr-only">@T["Page.Actions"]</span></th></tr></thead>
+        <tbody>
+            @foreach (var line in Model.Invitations)
+            {
+                <tr>
+                    <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("mail")</span><span>@line.Name<small class="bi-sub">@line.Email</small></span></div></td>
+                    <td data-label="@T["People.Role"]" class="mat-table__keep-label">@T["Role." + line.Role]</td>
+                    <td data-label="@T["People.Until"]" class="mat-table__keep-label">@T.Stamp(line.ExpiresAt)</td>
+                    <td class="mat-table__cell-actions"><form class="mat-table__actions" method="post" asp-page-handler="Withdraw"><input type="hidden" name="id" value="@line.Id" /><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-confirm="@T["People.Withdraw", line.Name]" aria-label="@T["People.Withdraw", line.Name]" data-tip="@T["Page.Delete"]">@UiHtml.Icon("trash")</button></form></td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}

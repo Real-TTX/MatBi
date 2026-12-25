@@ -1,0 +1,66 @@
+@model BoardView
+@* The filters and what was clicked. The script changes the address from these fields; nothing is sent as a form. *@
+@{
+    var filters = Model.Document.Filters;
+}
+<div class="bi-bar" data-bar>
+    @if (filters.Count > 0)
+    {
+        <button type="button" class="mat-btn mat-btn--secondary bi-bar__toggle" data-filters-toggle aria-expanded="false" aria-controls="bi-filters">@UiHtml.Icon("filter")<span>@T["Board.Filters"]</span>@if (Model.Filtered > 0) {<span class="mat-badge">@Model.Filtered</span>}</button>
+        <form class="bi-filters-row" id="bi-filters" data-filters autocomplete="off">
+            @foreach (var filter in filters)
+            {
+                var id = "bf-" + filter.Id;
+                <div class="bi-filter @(Model.Values(filter).Count > 0 ? "is-set" : null)" data-filter="@filter.Id" data-kind="@filter.Kind" data-starts="@(filter.Start.Count > 0 ? "yes" : "no")">
+                    <label class="bi-filter__name" for="@id">@Model.Label(filter)</label>
+                    @switch (filter.Kind)
+                    {
+                        case FilterControl.Period:
+                            var (kind, days) = Model.Period(filter);
+                            <div class="mat-picker" data-picker="select" data-placeholder="@T["Period.All"]">
+                                <input class="mat-picker__input" id="@id" type="text" value="@kind" data-part="kind" />
+                                <div class="mat-picker__options" hidden>
+                                    @foreach (var choice in BoardView.Periods)
+                                    {
+                                        <button type="button" class="mat-picker__option" data-value="@choice.Value"><span class="mat-picker__text"><span class="mat-picker__name">@choice.Label</span></span></button>
+                                    }
+                                </div>
+                            </div>
+                            <div class="bi-filter__days" hidden="@(kind != nameof(PeriodKind.Between))">
+                                <div class="mat-picker" data-picker="daterange" data-placeholder="@T["Board.Filter.Days"]"><input class="mat-picker__input" type="text" value="@days" data-part="days" aria-label="@T["Period.Between"]" /></div>
+                            </div>
+                            break;
+                        case FilterControl.Range:
+                            var (from, to) = Model.Range(filter);
+                            <input class="bi-filter__number" id="@id" type="number" step="any" value="@from" data-part="from" placeholder="@T["Board.Filter.From"]" />
+                            <span aria-hidden="true">–</span>
+                            <input class="bi-filter__number" type="number" step="any" value="@to" data-part="to" placeholder="@T["Board.Filter.To"]" aria-label="@Model.Label(filter): @T["Board.Filter.To"]" />
+                            break;
+                        default:
+                            <div class="mat-picker" data-picker="select" data-multiple data-search data-clearable data-sep="@BoardView.Between" data-placeholder="@T["Board.Filter.All"]"
+                                 data-source-url="@Model.Place.Address?handler=Values&amp;version=@Uri.EscapeDataString(Model.Place.Version ?? "")&amp;filter=@filter.Id">
+                                <input class="mat-picker__input" id="@id" type="text" value="@string.Join(BoardView.Between, Model.Chosen(filter).Select(x => x.Value))" data-part="values" />
+                                <div class="mat-picker__options" hidden>
+                                    @foreach (var choice in Model.Chosen(filter))
+                                    {
+                                        <button type="button" class="mat-picker__option" data-value="@choice.Value"><span class="mat-picker__text"><span class="mat-picker__name">@choice.Label</span></span></button>
+                                    }
+                                </div>
+                            </div>
+                            break;
+                    }
+                </div>
+            }
+        </form>
+    }
+    <div class="bi-chips" data-chips role="status">
+        @foreach (var point in Model.Clicks)
+        {
+            <span class="mat-chip"><span class="mat-chip__text">@Model.Chip(point)</span><button type="button" class="mat-chip__x" data-unclick="@($"{point.Tile}:{point.Index}:{point.Key}")" aria-label="@T["Board.Chip.Remove", Model.Chip(point)]">@UiHtml.Icon("x")</button></span>
+        }
+        @if (Model.Clicks.Count > 0 || Model.Document.Filters.Any(x => !Model.Values(x).SequenceEqual(x.Start)))
+        {
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-reset>@UiHtml.Icon("undo")<span>@T["Page.Reset"]</span></button>
+        }
+    </div>
+</div>

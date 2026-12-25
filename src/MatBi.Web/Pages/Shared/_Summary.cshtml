@@ -1,0 +1,12 @@
+@model string
+@* Words of the AI about numbers of MatBi. Empty: js/board.js fills it in when somebody asks. *@
+<section class="mat-card bi-summary" data-summary-box hidden="@(Model.Length == 0)" aria-live="polite">
+    <div class="mat-card__body">
+        <span class="bi-kind" aria-hidden="true">@UiHtml.Icon("sparkles")</span>
+        <div><p data-summary-text>@Model</p><small class="bi-sub">@T["Summary.By"]</small></div>
+        @if (Model.Length == 0)
+        {
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-summary-close aria-label="@T["Dialog.Close"]" title="@T["Dialog.Close"]">@UiHtml.Icon("x")</button>
+        }
+    </div>
+</section>

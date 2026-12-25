@@ -1,0 +1,17 @@
+@page "/error"
+@model ErrorModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = Model.OfLink ? T["Link.Dead"] : T["Error." + Model.Code];
+    ViewData["Sub"] = Model.OfLink ? T["Link.Dead.Text"] : T["Error." + Model.Code + ".Text"];
+    ViewData["LanguageBack"] = "/";
+    if (Model.Code == 503)
+    {
+        ViewData["Refresh"] = 5;
+    }
+}
+@if (Model.OfLink)
+{
+    return;
+}
+<a class="mat-btn mat-btn--primary mat-btn--block" href="@(Model.Code == 503 ? Model.Asked : "/")">@UiHtml.Icon(Model.Code == 503 ? "refresh" : "home")<span>@T[Model.Code == 503 ? "Error.Reload" : "Error.Home"]</span></a>

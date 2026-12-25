@@ -1,0 +1,58 @@
+@page "/account/two-factor"
+@model TwoFactorModel
+@{
+    ViewData["Title"] = T["Nav.Account"];
+    ViewData["Narrow"] = true;
+}
+<partial name="_AccountTabs" />
+@if (Model.Codes is { } codes)
+{
+    <div class="mat-card"><div class="mat-card__body mat-stack">
+        <p>@T["TwoFactor.Codes.Once"]</p>
+        <pre class="mat-code bi-codes" id="codes">@string.Join('\n', codes)</pre>
+        <div class="mat-row">
+            <button type="button" class="mat-btn mat-btn--secondary" data-copy="#codes">@UiHtml.Icon("copy")<span>@T["TwoFactor.Codes.Copy"]</span></button>
+            <a class="mat-btn mat-btn--primary" href="/account/two-factor">@UiHtml.Icon("check")<span>@T["TwoFactor.Codes.Next"]</span></a>
+        </div>
+    </div></div>
+}
+else if (Model.Setup is { } setup)
+{
+    <form class="mat-form" method="post" asp-page-handler="Finish" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card"><div class="mat-card__body mat-form">
+            <p>@T["TwoFactor.Scan"]</p>
+            <div class="bi-qr"><img src="@TwoFactorModel.Picture(setup.Address)" alt="@T["TwoFactor.Picture"]" width="200" height="200" /></div>
+            <a class="mat-btn mat-btn--secondary bi-touch" href="@setup.Address">@UiHtml.Icon("smartphone")<span>@T["TwoFactor.Open"]</span></a>
+            <div class="mat-field">
+                <span class="mat-label">@T["TwoFactor.Key"]</span>
+                <div class="mat-row mat-row--nowrap"><span class="mat-mono bi-link">@setup.Key</span>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-copy="@setup.Key" aria-label="@T["TwoFactor.Key.Copy"]" data-tip="@T["TwoFactor.Key.Copy"]">@UiHtml.Icon("copy")</button></div>
+            </div>
+            <partial name="_Password" model="@(new PasswordField(New: false))" />
+            <mat-field name="Code" kind="otp" label="@T["Code.Label"]" required msg-required="@T["Code.Required"]" />
+        </div></div>
+        <mat-buttons save="@T["TwoFactor.Finish"]" save-icon="shield" back="/account/two-factor" />
+    </form>
+}
+else if (Model.On)
+{
+    <form class="mat-form" method="post" asp-page-handler="Codes" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card"><div class="mat-card__body mat-form">
+            <p>@T["TwoFactor.On"]</p>
+            <partial name="_Password" model="@(new PasswordField(New: false))" />
+        </div></div>
+        <div class="mat-row">
+            <button type="submit" class="mat-btn mat-btn--primary">@UiHtml.Icon("key")<span>@T["TwoFactor.Codes.New"]</span></button>
+            <button type="submit" class="mat-btn mat-btn--secondary" formaction="?handler=Off">@UiHtml.Icon("power")<span>@T["TwoFactor.Off"]</span></button>
+        </div>
+    </form>
+}
+else
+{
+    <div class="mat-card"><div class="mat-card__body mat-stack">
+        <p>@T["TwoFactor.App"]</p>
+        <div><a class="mat-btn mat-btn--primary" href="?setup=true">@UiHtml.Icon("shield")<span>@T["TwoFactor.Begin"]</span></a></div>
+    </div></div>
+}

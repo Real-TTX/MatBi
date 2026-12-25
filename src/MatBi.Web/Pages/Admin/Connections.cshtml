@@ -1,0 +1,8 @@
+@page "/admin/connections"
+@model ConnectionsModel
+@{
+    ViewData["Title"] = T["Nav.Connections"];
+}
+<partial name="_AppHead" />
+@* the area of MatPlatform, the same in every app: its forms post to /api/connections/form and come back here *@
+<div class="mat-card"><div class="mat-card__body"><mat-connections /></div></div>

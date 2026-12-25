@@ -1,0 +1,63 @@
+# MatBi - Release (branch main, image :latest)
+#   docker compose up -d        ->  http://localhost:2442
+# The first account that registers is the administrator. No variable is needed.
+# Mattiverse connects the rest by itself; Administration -> Connections shows what is connected.
+name: matbi
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matbi:latest
+    restart: unless-stopped
+    ports:
+      - "2442:2442"
+    volumes:
+      - web-data:/data
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=matbi;Username=matbi;Password=matbi"
+      # Optional, none of them is needed; Mattiverse sets them when it installs MatBi:
+      # MAT_API_KEY: ""                    # the key of /api/* (platform contract)
+      # MAT_PUBLIC_URL: ""                 # https://bi.example.com: the address in invitations and mails; fixed on Administration -> System while set
+      # MAT_FRAME_ANCESTORS: ""            # origins that may show MatBi in a frame (Mattiverse)
+      # MATBI_ADMIN_PASSWORD: ""           # makes the administrator admin@matbi.local at the first start; then nobody can register
+      # MATBI_TRUSTED_PROXIES: ""          # addresses/networks of the reverse proxy whose X-Forwarded-* count
+      # MATIDENTITY_AUTHORITY: ""          # https://id.example.com: sign-in through MatIdentity (identity.oidc)
+      # MATIDENTITY_CLIENT_ID: "matbi"
+      # MATIDENTITY_CLIENT_SECRET: ""
+      # MATIDENTITY_INTERNAL_URL: ""       # http://matidentity:2300 inside Docker
+      # MATSMTP_HOST: ""                   # mails through MatSMTP or any other SMTP server (mail.smtp)
+      # MATSMTP_PORT: "2025"
+      # MATSMTP_USERNAME: ""
+      # MATSMTP_PASSWORD: ""
+      # MATSMTP_FROM: ""
+      # MATAI_URL: ""                      # http://matai:2310/v1: the AI through MatAi (ai.openai) when no own provider is set up
+      # MATAI_KEY: ""
+      # MATAI_MODEL: "default"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: matbi
+      POSTGRES_USER: matbi
+      POSTGRES_PASSWORD: matbi
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matbi -d matbi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+# A fixed subnet: on a machine with many stacks Docker runs out of address pools otherwise.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.253.97.0/24
+
+volumes:
+  web-data:
+  db-data:

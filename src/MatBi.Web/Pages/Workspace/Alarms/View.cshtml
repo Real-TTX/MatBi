@@ -1,0 +1,92 @@
+@page "/w/{workspace}/alarms/{alarm:long}"
+@model ViewModel
+@{
+    var alarm = Model.Alarm;
+    ViewData["Title"] = alarm.Name;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Alarms"], Model.Here("/alarms")) };
+}
+@if (Model.MayEdit && !Model.CanTell)
+{
+    <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Alarm.NoMail"]</div></div>
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (alarm.Problem is { } problem)
+{
+    <div class="mat-alert mat-alert--warning" role="alert">@UiHtml.Icon("alert")<div>@problem</div></div>
+}
+@if (alarm.Without.Count > 0)
+{
+    <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Alarm.Without", string.Join(", ", alarm.Without)]</div></div>
+}
+<div class="mat-card" data-refresh="@(alarm.Due ? "3" : null)">
+    <div class="mat-card__body">
+        <dl class="mat-kv">
+            <dt>@T["Alarm.State"]</dt><dd><span class="mat-pill @Cells.Pill(alarm)">@Cells.State(alarm)</span>@if (alarm.Mine is { Active: true, Since: { } since } && !alarm.Paused)
+            {<small class="bi-sub">@T["Alarm.Since", UiDates.Stamp(since)]</small>}</dd>
+            @if (alarm.Measure is { } measure && alarm.Mine is { } mine)
+            {
+                <dt>@T["Alarm.Value"]</dt><dd><strong>@Cells.Number(measure, mine.Value)</strong>@if (AlarmRules.IsChange(alarm.Rule))
+                {<small class="bi-sub">@T["Alarm.Before"]: @Cells.Number(measure, mine.Before)</small>}</dd>
+            }
+            <dt>@T["Alarm.Watches"]</dt><dd>@Cells.Watches(alarm)@if (Model.What.Contains('·', StringComparison.Ordinal))
+            {<small class="bi-sub">@Model.What</small>}</dd>
+            <dt>@T["Alarm.Checks"]</dt><dd>@string.Join(" · ", Model.When)</dd>
+            <dt>@T["Alarm.Checked"]</dt><dd>@(alarm.CheckedAt is { } at ? UiDates.Stamp(at) : "–")</dd>
+            @if (alarm.QuietFrom is { } from && alarm.QuietTo is { } to)
+            {
+                <dt>@T["Alarm.Quiet"]</dt><dd>@T["Alarm.Quiet.Time", from.ToString("HH:mm"), to.ToString("HH:mm")]@(alarm.Plan.TimeZone == "Europe/Berlin" ? "" : $" ({alarm.Plan.TimeZone})")</dd>
+            }
+            @if (Model.MayEdit)
+            {
+                <dt>@T["Report.To"]</dt><dd>@string.Join(", ", alarm.Audience.Select(x => x.Name))<small class="bi-sub">@T["Alarm.Rights"]</small></dd>
+                <dt>@T["Report.Owner"]</dt><dd>@(alarm.Owner ?? "–")</dd>
+            }
+        </dl>
+    </div>
+</div>
+@if (Model.MayEdit || Model.Words)
+{
+    <form method="post" class="mat-actions">
+        @if (Model.MayEdit)
+        {
+            <button class="mat-btn mat-btn--primary" type="submit" disabled="@(alarm.Paused || alarm.Due)" formaction="@Model.Here($"/alarms/{alarm.Id}?handler=Look")">@UiHtml.Icon("refresh")<span>@T["Alarm.Look"]</span></button>
+            <a class="mat-btn mat-btn--secondary" href="@Model.Here($"/alarms/{alarm.Id}/edit")">@UiHtml.Icon("edit")<span>@T["Page.Edit"]</span></a>
+        }
+        @if (Model.Words)
+        {
+            <button class="mat-btn mat-btn--secondary" type="submit" formaction="@Model.Here($"/alarms/{alarm.Id}?handler=Summary")">@UiHtml.Icon("sparkles")<span>@T["Summary.Make"]</span></button>
+        }
+        @if (Model.MayEdit)
+        {
+            <button class="mat-btn mat-btn--ghost" type="submit" formaction="@Model.Here($"/alarms/{alarm.Id}?handler=Pause&on={(alarm.Paused ? "false" : "true")}")">@UiHtml.Icon(alarm.Paused ? "play" : "pause")<span>@T[alarm.Paused ? "Report.Resume" : "Report.Pause"]</span></button>
+        }
+    </form>
+}
+@if (Model.Summary is { } summary)
+{
+    <partial name="_Summary" model="summary" />
+}
+<h2 class="bi-section">@T["Import.History"]</h2>
+@if (Model.Events.Count == 0 || alarm.Measure is null)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("clock", T["Alarm.NoEvents"], T["Alarm.NoEvents.Text"], true))" />
+}
+else
+{
+    <mat-table caption="@T["Import.History"]">
+        <thead>
+            <tr><th scope="col">@T["Report.When"]</th><th scope="col">@T["Alarm.Event"]</th><th scope="col">@T["Alarm.Value"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Events)
+            {
+                <tr>
+                    <td data-label="@T["Report.When"]" class="mat-table__primary">@UiDates.Stamp(line.At)</td>
+                    <td data-label="@T["Alarm.Event"]" class="mat-table__keep-label"><span class="mat-pill @(line.Active ? "mat-pill--error" : "mat-pill--ok")">@T[line.Active ? "Alarm.Event.Begins" : "Alarm.Event.Ends"]</span></td>
+                    <td data-label="@T["Alarm.Value"]" class="mat-table__keep-label">@Cells.Number(alarm.Measure, line.Value)@if (AlarmRules.IsChange(alarm.Rule))
+                    {<small class="bi-sub">@T["Alarm.Before"]: @Cells.Number(alarm.Measure, line.Before)</small>}</td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}

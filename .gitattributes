@@ -1,0 +1,13 @@
+# Normalize line endings: LF in the repo and on checkout (consistent for Docker/Linux builds).
+* text=auto eol=lf
+
+# Binary assets — never convert.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

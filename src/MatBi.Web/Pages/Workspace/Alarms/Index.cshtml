@@ -1,0 +1,25 @@
+@page "/w/{workspace}/alarms"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Alarms"];
+}
+@if (Model.MayEdit && !Model.CanTell)
+{
+    <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Alarm.NoMail"]</div></div>
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("bell") : Model.MayEdit ? new EmptyStateModel("bell", T["Alarm.Empty"], T["Alarm.Empty.Text"], true, Model.Here("/alarms/new/edit"), T["Alarm.New"]) : new EmptyStateModel("bell", T["Alarm.Empty"], T["Alarm.Empty.Wait"], true))" />
+    }
+    else
+    {
+        <partial name="_Alarms" model="Model.List.Lines" />
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    @if (Model.MayEdit)
+    {
+        <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.Here("/alarms/new/edit")">@UiHtml.Icon("plus")<span>@T["Alarm.New"]</span></a></div>
+    }
+</div>

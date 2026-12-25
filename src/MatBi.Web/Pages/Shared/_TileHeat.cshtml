@@ -1,0 +1,25 @@
+@model TileView
+@{
+    var (columns, lines) = Model.Heat();
+    var clicks = !Model.Place.Edits;
+}
+<div class="bi-scroll" tabindex="0" role="region" aria-label="@Model.Name">
+    <table class="bi-heat">
+        <thead><tr><th scope="col"><span class="mat-sr-only">@Cells.Heading(Model.Result.Dimensions[0])</span></th>@foreach (var column in columns) {<th scope="col">@column</th>}</tr></thead>
+        <tbody>
+            @foreach (var (text, cells) in lines)
+            {
+                <tr>
+                    <th scope="row">@text</th>
+                    @foreach (var cell in cells)
+                    {
+                        <td class="v@(cell.Heat)">@if (cell.Points is not null && clicks)
+                        {<button type="button" class="bi-pick" data-points="@cell.Points" aria-pressed="@(Model.IsChosen(cell.Points) ? "true" : "false")">@cell.Text</button>}
+                        else
+                        {@cell.Text}</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

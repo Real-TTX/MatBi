@@ -1,0 +1,26 @@
+@model IReadOnlyList<HomeWords>
+@* The key figures a person has put on their start page. *@
+<div class="bi-tiles bi-home">
+    @foreach (var line in Model)
+    {
+        <a class="mat-card bi-home__one" href="@line.Url">
+            <strong>@line.Title</strong>
+            @if (line.Value is { } value)
+            {
+                <span class="bi-home__value">@value</span>
+            }
+            else if (line.More is null)
+            {
+                <small>@T["Home.Whole"]</small>
+            }
+            @if (line.More is { } more)
+            {
+                <small>@more</small>
+            }
+            @if (line.Place != line.Title)
+            {
+                <small>@line.Place</small>
+            }
+        </a>
+    }
+</div>

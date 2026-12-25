@@ -1,0 +1,80 @@
+@model TileView
+@{
+    var (result, data) = (Model.Result, Model.Data);
+    var compares = data.Compare != Compare.None;
+    var changes = data.Compare is Compare.PreviousPeriod or Compare.PreviousYear;
+    var clicks = !Model.Place.Edits;
+    string? Order(string by) => data.Sort is { } sort && sort.By == by ? sort.Descending ? "descending" : "ascending" : null;
+}
+<div class="bi-scroll" tabindex="0" role="region" aria-label="@Model.Name">
+    <table class="bi-data bi-data--tile">
+        <thead>
+            <tr>
+                @foreach (var (dimension, index) in result.Dimensions.Select((x, i) => (x, i)))
+                {
+                    var by = "c" + Model.Tile.Rows[index].Column;
+                    <th scope="col" class="@(Cells.IsNumber(dimension.Type) ? "bi-num" : null)" aria-sort="@Order(by)"><button type="button" class="mat-table__sort" data-sort="@(Order(by) == "ascending" ? "-" : "")@by">@Cells.Heading(dimension)@UiHtml.Icon("arrow-up")</button></th>
+                }
+                @foreach (var measure in result.Measures)
+                {
+                    var by = "m" + measure.Id;
+                    <th scope="col" class="bi-num" aria-sort="@Order(by)"><button type="button" class="mat-table__sort" data-sort="@(Order(by) == "descending" ? "" : "-")@by">@measure.Name@UiHtml.Icon("arrow-up")</button></th>
+                    if (compares)
+                    {
+                        <th scope="col" class="bi-num">@T["Compare." + data.Compare]</th>
+                    }
+                    if (changes)
+                    {
+                        <th scope="col" class="bi-num">@T["Explore.Change"]</th>
+                    }
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in result.Rows)
+            {
+                var points = row.Keys.Count > 0 && clicks ? Model.Points(row) : null;
+                <tr class="@(Model.IsChosen(points) ? "is-chosen" : null)">
+                    @for (var i = 0; i < row.Keys.Count; i++)
+                    {
+                        <td class="@(Cells.IsNumber(result.Dimensions[i].Type) ? "bi-num" : null)">@if (i == 0 && points is not null)
+                        {<button type="button" class="bi-pick" data-points="@points" aria-pressed="@(Model.IsChosen(points) ? "true" : "false")">@Model.Key(row, i)</button>}
+                        else
+                        {@Cells.Short(Model.Key(row, i))}</td>
+                    }
+                    @{ await Numbers(row); }
+                </tr>
+            }
+        </tbody>
+        @if (result.Total is { } total && result.Dimensions.Count > 0)
+        {
+            <tfoot><tr><th scope="row" colspan="@result.Dimensions.Count">@T["Explore.Total"]</th>@{ await Numbers(total); }</tr></tfoot>
+        }
+    </table>
+</div>
+@if (data.Page > 1 || result.More)
+{
+    <div class="bi-turn">
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-go="@(data.Page - 1)" disabled="@(data.Page == 1)" aria-label="@T["Board.PageBefore"]">@UiHtml.Icon("chevron-left")</button>
+        <span>@T["Board.Page", UiHtml.Number(data.Page)]</span>
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-go="@(data.Page + 1)" disabled="@(!result.More)" aria-label="@T["Board.PageAfter"]">@UiHtml.Icon("chevron-right")</button>
+    </div>
+}
+@functions {
+    private Task Numbers(ResultRow row)
+    {
+        for (var i = 0; i < row.Values.Count; i++)
+        {
+            <td class="bi-num" data-label="@Model.Result.Measures[i].Name">@TileView.Text(Model.Result.Measures[i], row.Values[i])</td>
+            if (row.Compared.Count > i)
+            {
+                <td class="bi-num bi-faint" data-label="@Model.Result.Measures[i].Name">@TileView.Text(Model.Result.Measures[i], row.Compared[i])</td>
+            }
+            if (Model.Data.Compare is Compare.PreviousPeriod or Compare.PreviousYear)
+            {
+                <td class="bi-num" data-label="@Model.Result.Measures[i].Name">@(row.Compared.Count > i && ResultView.Change(row.Values[i], row.Compared[i]) is { } change ? ResultView.Percent(change) : "–")</td>
+            }
+        }
+        return Task.CompletedTask;
+    }
+}

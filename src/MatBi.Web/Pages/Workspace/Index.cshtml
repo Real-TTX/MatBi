@@ -1,0 +1,29 @@
+@page "/w/{workspace}"
+@model IndexModel
+@{
+    ViewData["Title"] = Model.Workspace.Name;
+    ViewData["Sub"] = Model.Workspace.Description;
+}
+@if (Model.Tables.Count == 0)
+{
+    <partial name="_MatEmpty" model="Model.Empty" />
+}
+else
+{
+    if (Model.Dashboards.Count > 0)
+    {
+        <partial name="_Dashboards" model="(Model.Dashboards, true)" />
+    }
+    else if (Model.Workspace.Level >= WorkspaceLevel.Edit)
+    {
+        <partial name="_MatEmpty" model="@(new EmptyStateModel("dashboard", T["Dashboards.Empty"], T["Dashboards.Empty.Text"], true, Model.Here("/dashboards/new"), T["Dashboards.New"]))" />
+    }
+    <h2 class="bi-head">@T["Nav.Tables"]</h2>
+    <div class="bi-tiles">
+        @foreach (var table in Model.Tables)
+        {
+            <a class="mat-card bi-tile" href="@Model.Here("/tables/" + table.Id)"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon(Cells.TableIcon(table.Kind))</span><span class="bi-tile__text"><strong>@table.Name</strong><small>@T["Table.Rows.Count", UiHtml.Number(table.Rows)]</small></span></a>
+        }
+    </div>
+    <div class="mat-actions"><a class="mat-btn mat-btn--secondary" href="@Model.Here("/tables")">@UiHtml.Icon("table")<span>@T["Table.All"]</span></a></div>
+}

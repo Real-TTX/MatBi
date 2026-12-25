@@ -1,0 +1,47 @@
+@page "/w/{workspace}/tables/{table:long}/columns"
+@model ColumnsModel
+@{
+    ViewData["Title"] = Model.Table.Name;
+    ViewData["Sub"] = Model.Table.Description;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")) };
+}
+<partial name="_TableTabs" model="Model" />
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Found is { } found)
+{
+    <partial name="_Suggestions" model="found" />
+}
+@if (Model.Lines.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("columns", T["Column.Empty"], T["Workspace.Empty.Wait"], true))" />
+}
+else
+{
+    <mat-table caption="@T["Table.Columns"]">
+        <thead>
+            <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Column.Type"]</th><th scope="col">@T["Column.Source"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines)
+            {
+                <tr>
+                    <td data-label="@T["Page.Name"]" class="mat-table__primary">@if (Model.MayEdit)
+                    {<a href="@Model.At((line.Calculated ? "/columns/formula/" : "/columns/") + line.Id)">@line.Name</a>}
+                    else
+                    {@line.Name}@if (line.Missing)
+                    {<small class="bi-sub">@T["Column.Missing"]</small>}@if (line.Hidden)
+                    {<small class="bi-sub">@T["Column.Hidden"]</small>}</td>
+                    <td data-label="@T["Column.Type"]" class="mat-table__keep-label">@T["ColumnType." + line.Type]@if (line.TypeFixed && Model.Table.Kind == TableKind.Imported)
+                    {<small class="bi-sub">@T["Column.Fixed"]</small>}</td>
+                    <td data-label="@T["Column.Source"]" class="mat-table__keep-label">@(line.Formula ?? (line.SourceName.Length == 0 || Model.Table.Kind == TableKind.Calculated ? "–" : line.SourceName))</td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}
+@if (Model.MayEdit)
+{
+    <div class="mat-actions">@if (Model.Table.Kind == TableKind.Own)
+    {<a class="mat-btn mat-btn--primary" href="@Model.At("/columns/new")">@UiHtml.Icon("plus")<span>@T["Column.New"]</span></a>}<a class="mat-btn mat-btn--secondary" href="@Model.At("/columns/formula/new")">@UiHtml.Icon("calculator")<span>@T["Formula.New"]</span></a>@if (Model.MayAsk)
+    {<form method="post" action="@Model.At("/columns?handler=Suggest")" asp-antiforgery="true"><button type="submit" class="mat-btn mat-btn--secondary">@UiHtml.Icon("sparkles")<span>@T["Ai.Suggest"]</span></button></form>}</div>
+}

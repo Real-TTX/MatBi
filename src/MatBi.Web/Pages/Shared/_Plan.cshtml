@@ -1,0 +1,14 @@
+@model PlanPage
+@* The fields of a schedule. *@
+<mat-field name="Schedule" kind="select" label="@T["Plan.Schedule"]" options="@Model.Schedules" value="@Model.Schedule" />
+@if (Model.Kinds.Contains(Schedule.Minutes))
+{
+    <mat-field name="EveryMinutes" kind="number" label="@T["Plan.EveryMinutes"]" value="@Model.EveryMinutes" min="5" max="10080" show-if="Schedule" show-value="Minutes" />
+}
+<mat-field name="Weekdays" kind="picker" multiple label="@T["Plan.Weekdays"]" options="@Model.DayChoices" value="@Model.Weekdays" show-if="Schedule" show-value="Weekly" />
+@if (Model.Kinds.Contains(Schedule.Monthly))
+{
+    <mat-field name="MonthDay" kind="picker" label="@T["Plan.MonthDay"]" options="@Model.MonthDayChoices" value="@Model.MonthDay" show-if="Schedule" show-value="Monthly" />
+}
+<mat-field name="TimeOfDay" kind="time-picker" label="@T["Plan.TimeOfDay"]" value="@Model.TimeOfDay" show-if="Schedule" show-value="Daily,Weekly,Monthly" />
+<mat-field name="TimeZone" kind="picker" label="@T["Plan.TimeZone"]" options="@Model.ZoneChoices" value="@Model.TimeZone" show-if="Schedule" show-value="Daily,Weekly,Monthly" />

@@ -1,0 +1,33 @@
+@page "/admin/ai/log"
+@model LogModel
+@{
+    ViewData["Title"] = T["Ai.Log"];
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Ai"], "/admin/ai") };
+}
+@if (Model.Lines.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("sparkles", T["Ai.Runs.Empty"], T["Ai.Runs.Empty.Text"], true))" />
+}
+else
+{
+<div class="mat-list">
+    <mat-table caption="@T["Ai.Log"]">
+        <thead>
+            <tr><th scope="col">@T["Ai.Run.When"]</th><th scope="col">@T["Ai.Run.Who"]</th><th scope="col">@T["Ai.Provider"]</th><th scope="col">@T["Ai.Run.Tokens"]</th><th scope="col">@T["Ai.Run.State"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines)
+            {
+                <tr>
+                    <td data-label="@T["Ai.Run.When"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("sparkles")</span><span><a href="/admin/ai/log/@line.Id">@T["AiAction." + line.Action]</a><small class="bi-sub">@UiDates.Stamp(line.StartDate)</small></span></div></td>
+                    <td data-label="@T["Ai.Run.Who"]" class="mat-table__keep-label">@(line.Person ?? T[line.Stranger ? "Ai.Run.Stranger" : "Ai.Run.Gone"])</td>
+                    <td data-label="@T["Ai.Provider"]" class="mat-table__keep-label">@line.Provider @line.Model</td>
+                    <td data-label="@T["Ai.Run.Tokens"]" class="mat-table__keep-label">@UiHtml.Number(line.Tokens)</td>
+                    <td data-label="@T["Ai.Run.State"]" class="mat-table__keep-label"><span class="mat-pill @(line.Status == AiRunStatus.Done ? "mat-pill--ok" : "mat-pill--warn")">@T["AiStatus." + line.Status]</span></td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+    <partial name="_MatPager" model="Model.Pager" />
+</div>
+}

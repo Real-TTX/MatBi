@@ -1,0 +1,252 @@
+/* Dashboards: the grid, the tiles and what stands above them. The numbers of a chart are drawn by js/charts.js with the colours from here. */
+
+/* The colours of the series in a fixed order: neighbours can be told apart with every kind of colour blindness, in light and in dark, and each has 3:1 on a card.
+   There is no seventh: what is left over is "the others" in grey. */
+:root {
+  --bi-1: var(--mat-accent);
+  --bi-2: color-mix(in oklab, var(--mat-warning) 70%, var(--mat-danger));
+  --bi-3: color-mix(in oklab, var(--mat-info), var(--mat-success));
+  --bi-4: color-mix(in oklab, var(--mat-warning), var(--mat-success));
+  --bi-5: color-mix(in oklab, color-mix(in oklab, var(--mat-accent) 30%, var(--mat-danger)) 70%, var(--mat-text));
+  --bi-6: color-mix(in oklab, color-mix(in oklab, var(--mat-accent) 30%, var(--mat-danger)) 85%, var(--mat-surface));
+  --bi-rest: color-mix(in oklab, var(--mat-text-muted) 55%, var(--mat-surface));
+  --bi-row: 40px;
+  --bi-gap: 16px;
+}
+:root[data-theme="dark"] {
+  --bi-2: color-mix(in oklab, color-mix(in oklab, var(--mat-warning) 70%, var(--mat-danger)) 80%, var(--mat-surface));
+  --bi-3: color-mix(in oklab, color-mix(in oklab, var(--mat-info) 85%, var(--mat-success)) 90%, var(--mat-surface));
+  --bi-4: color-mix(in oklab, color-mix(in oklab, var(--mat-warning), var(--mat-success)) 80%, var(--mat-surface));
+  --bi-5: color-mix(in oklab, color-mix(in oklab, var(--mat-accent) 60%, var(--mat-danger)) 95%, var(--mat-surface));
+  --bi-6: color-mix(in oklab, var(--mat-danger) 60%, var(--mat-surface));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bi-2: color-mix(in oklab, color-mix(in oklab, var(--mat-warning) 70%, var(--mat-danger)) 80%, var(--mat-surface));
+    --bi-3: color-mix(in oklab, color-mix(in oklab, var(--mat-info) 85%, var(--mat-success)) 90%, var(--mat-surface));
+    --bi-4: color-mix(in oklab, color-mix(in oklab, var(--mat-warning), var(--mat-success)) 80%, var(--mat-surface));
+    --bi-5: color-mix(in oklab, color-mix(in oklab, var(--mat-accent) 60%, var(--mat-danger)) 95%, var(--mat-surface));
+    --bi-6: color-mix(in oklab, var(--mat-danger) 60%, var(--mat-surface));
+  }
+}
+
+/* ---- beside the title ---- */
+.bi-head-actions { display: flex; flex: none; align-items: center; gap: var(--mat-space-1); margin-left: auto; }
+.bi-head-actions .mat-btn--secondary { margin-left: var(--mat-space-2); }
+.mat-page--wide { gap: var(--mat-space-4); }
+.bi-older { margin: 0; }
+
+/* ---- filters: name and value in one field, side by side ---- */
+.bi-board { display: flex; flex-direction: column; gap: var(--mat-space-4); }
+.bi-bar { display: flex; flex-direction: column; gap: var(--mat-space-3); }
+.bi-bar:not(:has(form, .mat-chip, [data-reset])) { display: none; }
+.bi-filters-row { display: flex; flex-wrap: wrap; gap: var(--mat-space-2) var(--mat-space-3); }
+.bi-bar__toggle { display: none; align-self: flex-start; }
+.bi-filter {
+  display: flex; align-items: center; min-width: 0; max-width: 100%; min-height: var(--mat-control-h); padding-left: var(--mat-space-3); border: 1px solid var(--mat-border-strong);
+  border-radius: var(--mat-radius); background: var(--mat-surface); transition: border-color var(--mat-dur-fast) var(--mat-ease);
+}
+.bi-filter:hover { border-color: var(--mat-text-faint); }
+.bi-filter.is-set { border-color: color-mix(in oklab, var(--mat-accent) 55%, var(--mat-border-strong)); background: linear-gradient(var(--mat-accent-soft), var(--mat-accent-soft)), var(--mat-surface); }
+.bi-filter:focus-within { border-color: var(--mat-accent); box-shadow: var(--mat-focus-ring); }
+.bi-filter__name { flex: none; max-width: 14rem; overflow: hidden; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.bi-filter .mat-picker { min-width: 0; }
+.bi-filter .mat-picker__trigger { min-width: 7rem; max-width: 18rem; min-height: calc(var(--mat-control-h) - 2px); padding-left: var(--mat-space-2); border: 0; background: none; box-shadow: none; font-weight: 600; }
+.bi-filter .mat-picker__trigger[aria-expanded="true"], .bi-filter .mat-picker__trigger:focus-visible { box-shadow: none; }
+.bi-filter .mat-picker__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-filter:not(.is-set) .mat-picker__value { font-weight: 400; }
+.bi-filter__days { border-left: 1px solid var(--mat-border); }
+.bi-filter__number { width: 6.5rem; min-height: calc(var(--mat-control-h) - 2px); padding: 0 var(--mat-space-2); border: 0; outline: 0; background: none; color: var(--mat-text); font: inherit; font-weight: 600; appearance: textfield; }
+.bi-filter__number::placeholder { color: var(--mat-text-faint); font-weight: 400; }
+.bi-filter__number::-webkit-inner-spin-button { display: none; }
+.bi-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2); }
+.bi-chips:empty { display: none; }
+
+/* ---- the grid ---- */
+.bi-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--bi-row); gap: var(--bi-gap); }
+.mat-card.bi-box { position: relative; display: flex; flex-direction: column; gap: var(--mat-space-2); min-width: 0; min-height: 0; margin: 0; padding: 14px 16px; transition: box-shadow var(--mat-dur-fast) var(--mat-ease); }
+.bi-box__head { display: flex; flex: none; align-items: flex-start; gap: var(--mat-space-2); min-height: 24px; }
+.bi-box__title { flex: 1; min-width: 0; }
+.bi-box__title h2 { overflow: hidden; margin: 0; font-size: var(--mat-fs-md); font-weight: 600; line-height: 24px; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+.bi-box__sub { overflow: hidden; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.bi-box__menu { flex: none; margin: -4px -8px -4px 0; color: var(--mat-text-muted); opacity: .55; }
+.bi-box:is(:hover, :focus-within) .bi-box__menu, .bi-box__menu[aria-expanded="true"] { opacity: 1; }
+.bi-box__body { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.bi-box__foot { flex: none; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+.bi-box__foot p { display: flex; gap: 6px; align-items: center; margin: 0; }
+.bi-box__foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-box.is-text, .bi-box.is-image { overflow: hidden; }
+.bi-box.is-image:not(:has(.bi-box__head)) { padding: 0; }
+
+/* new numbers are on the way: the old ones stay, a little paler, and a thin line runs along the top */
+.bi-box[aria-busy="true"] .bi-box__body:not(.bi-ghost) { opacity: .5; transition: opacity .2s .15s; }
+.bi-box[aria-busy="true"]:not(:has(.bi-ghost))::before { content: ""; position: absolute; z-index: 1; top: 0; left: 16px; right: 16px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--mat-accent), transparent) 0 0 / 40% 100% no-repeat; animation: bi-run 1.1s .15s infinite var(--mat-ease) backwards; }
+@keyframes bi-run { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+@media (prefers-reduced-motion: reduce) { .bi-box[aria-busy="true"]::before { animation: none; background: var(--mat-accent); } }
+.bi-ghost { gap: 12px; padding-top: 4px; }
+.bi-ghost__number { width: 60%; height: 34px; }
+.bi-ghost__line { width: 40%; }
+.bi-ghost__row { width: 100%; height: 18px; }
+.bi-ghost__all { width: 100%; height: 100%; opacity: .6; }
+
+/* ---- nothing, or something wrong ---- */
+.bi-problem, .bi-nothing, .bi-unfinished { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--mat-space-2); min-height: 0; padding: var(--mat-space-2); color: var(--mat-text-muted); font-size: var(--mat-fs-sm); text-align: center; }
+.bi-problem p, .bi-nothing p, .bi-unfinished p { max-width: 36ch; margin: 0; }
+.bi-problem > .mat-icon { flex: none; color: var(--mat-danger-text); font-size: 1.4rem; }
+.bi-unfinished > .mat-icon { font-size: 2rem; color: var(--mat-text-faint); }
+
+/* ---- a key figure: everything grows with the tile ---- */
+.bi-box.is-number .bi-box__body, .bi-box.is-gauge .bi-box__body { container-type: size; }
+.bi-number { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.bi-number__value { overflow: hidden; font-size: clamp(1.35rem, min(17cqw, 46cqh), 4rem); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+/* a long number gets smaller letters instead of dots (TileView.SizeOf) */
+.bi-number__value.is-long { font-size: clamp(1.1rem, min(15cqw, 46cqh), 4rem); }
+.bi-number__value.is-longer { font-size: clamp(.9rem, min(12cqw, 46cqh), 4rem); }
+.bi-number__value.is-wide { font-size: clamp(.7rem, min(9cqw, 46cqh), 4rem); }
+.bi-number__value.is-wider { font-size: clamp(.7rem, min(6.5cqw, 46cqh), 4rem); }
+.bi-number__change { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-weight: 600; }
+.bi-number__change > .mat-icon { flex: none; font-size: 1rem; }
+.bi-number__change > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-number__change.is-good { color: var(--mat-success-text); }
+.bi-number__change.is-bad { color: var(--mat-danger-text); }
+.bi-number__than { color: var(--mat-text-muted); font-weight: 400; }
+.bi-number__before { display: none; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+@container (min-height: 78px) { .bi-number:not(:has(.bi-spark)) .bi-number__before { display: block; } }
+@container (min-height: 130px) { .bi-number__before { display: block; } }
+.bi-number > .bi-spark { margin-top: auto; }
+@container (max-width: 210px) { /* the words get a second line */
+  .bi-number__change { align-items: flex-start; line-height: 1.3; }
+  .bi-number__change > span { white-space: normal; }
+  .bi-number__than { display: block; font-size: var(--mat-fs-xs); }
+  .bi-number:has(.bi-spark) .bi-number__before { display: none; }
+}
+.bi-spark { flex: 0 1 34%; width: calc(100% + 32px); max-width: none; min-height: 22px; margin: 6px -16px -14px; border-radius: 0 0 var(--mat-radius-lg) var(--mat-radius-lg); }
+.bi-spark__line { fill: none; stroke: var(--bi-1); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.bi-spark__area { fill: var(--bi-1); opacity: .12; }
+
+/* ---- a gauge ---- */
+.bi-gauge { position: relative; display: grid; flex: 1; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; min-height: 0; text-align: center; }
+.bi-gauge > svg { width: 100%; height: 100%; min-height: 0; }
+.bi-gauge > svg path { fill: none; stroke-width: 11px; }
+.bi-gauge > svg .bi-gauge__ground { stroke: var(--mat-surface-3); stroke-linecap: round; }
+.bi-gauge > svg .bi-gauge__value { stroke: var(--bi-1); stroke-linecap: round; }
+.bi-gauge > svg .bi-gauge__target { stroke: var(--mat-text); stroke-width: 2.5px; stroke-linecap: round; }
+.bi-gauge__number { fill: var(--mat-text); font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.bi-gauge__text { display: flex; align-items: center; gap: 4px; margin: 0; font-size: var(--mat-fs-sm); font-weight: 600; }
+.bi-gauge__text .mat-icon { color: var(--mat-success-text); }
+.bi-gauge__goal { margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+
+/* ---- charts and tables ---- */
+.bi-chart-wrap { flex: 1; min-height: 0; margin: 0 -4px; overflow: hidden auto; }
+.bi-draw { width: 100%; height: 100%; min-height: 100%; }
+.bi-scroll { flex: 1; min-height: 0; margin: 0 -16px; overflow: auto; }
+.bi-scroll:focus-visible { outline: 2px solid var(--mat-accent); outline-offset: -2px; }
+.bi-box:not(:has(.bi-box__foot, .bi-turn)) .bi-scroll { margin-bottom: -14px; border-radius: 0 0 var(--mat-radius-lg) var(--mat-radius-lg); }
+[data-view][hidden] { display: none; }
+.bi-data--tile :is(th, td) { padding: 7px 10px; font-size: var(--mat-fs-sm); }
+.bi-data--tile :is(th, td):first-child { padding-left: 16px; }
+.bi-data--tile :is(th, td):last-child { padding-right: 16px; }
+.bi-data--tile thead th { background: var(--mat-surface); color: var(--mat-text-muted); font-size: var(--mat-fs-xs); white-space: nowrap; }
+.bi-data--tile thead th:has(.mat-table__sort) { vertical-align: bottom; white-space: normal; }
+.bi-data--tile tbody th { position: static; background: none; font-weight: 400; }
+.bi-data--tile tfoot :is(th, td) { background: var(--mat-surface-2); }
+.bi-data--tile .mat-table__sort { display: inline-flex; align-items: flex-end; gap: 4px; margin: -4px 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.bi-data--tile .mat-table__sort:hover { color: var(--mat-text); }
+.bi-faint { color: var(--mat-text-muted); }
+.bi-pick { max-width: 22rem; margin: -4px -6px; padding: 4px 6px; overflow: hidden; border: 0; border-radius: var(--mat-radius-sm); background: none; color: inherit; font: inherit; text-align: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.bi-pick:hover { background: var(--mat-accent-soft); color: var(--mat-accent-text); }
+.bi-pick:focus-visible { outline: 2px solid var(--mat-accent); outline-offset: 0; }
+.bi-data tbody tr.is-chosen :is(th, td) { background: var(--mat-accent-soft-strong); }
+.bi-data tr.is-chosen .bi-pick { color: var(--mat-accent-text); font-weight: 600; }
+.bi-turn { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--mat-space-1); padding-top: 4px; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+
+/* the lines of a pivot stand below each other in one column, each depth a little further in */
+.bi-pivot__label { display: inline-flex; align-items: center; gap: 2px; }
+.bi-pivot .d2 .bi-pivot__label { padding-left: 22px; }
+.bi-pivot .d3 .bi-pivot__label { padding-left: 44px; }
+.bi-pivot .is-group > :is(th, td) { font-weight: 600; }
+.bi-pivot .is-group.d1 > :is(th, td) { background: color-mix(in oklab, var(--mat-surface-2) 60%, var(--mat-surface)); }
+.bi-pivot thead tr + tr th { top: 33px; }
+.bi-pivot thead th[rowspan] { vertical-align: bottom; }
+.bi-pivot__whole { font-weight: 600; }
+.bi-pivot tbody th { position: sticky; z-index: 1; left: 0; background: var(--mat-surface); }
+.bi-fold { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -6px; padding: 0; border: 0; border-radius: var(--mat-radius-sm); background: none; color: var(--mat-text-muted); cursor: pointer; }
+.bi-fold:hover { background: var(--mat-surface-3); }
+.bi-fold[aria-expanded="false"] .mat-icon { transform: rotate(-90deg); }
+
+/* a heat map: one colour in seven steps, the number stands in the field */
+.bi-heat { width: 100%; min-width: max-content; height: 100%; border-collapse: separate; border-spacing: 2px; padding: 0 12px 12px; font-size: var(--mat-fs-sm); }
+.bi-heat th { padding: 4px 8px; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-weight: 600; white-space: nowrap; }
+.bi-heat tbody th { position: sticky; left: 0; z-index: 1; background: var(--mat-surface); color: var(--mat-text); font-weight: 400; text-align: left; }
+.bi-heat td { min-width: 4.5rem; white-space: nowrap; padding: 6px 8px; border-radius: 4px; background: var(--mat-surface-2); color: var(--mat-text-muted); font-variant-numeric: tabular-nums; text-align: center; }
+.bi-heat td:not(.v0) { background: color-mix(in oklab, var(--mat-accent) var(--bi-step), var(--mat-surface)); color: var(--mat-text); }
+.bi-heat .v1 { --bi-step: 8%; } .bi-heat .v2 { --bi-step: 17%; } .bi-heat .v3 { --bi-step: 27%; } .bi-heat .v4 { --bi-step: 38%; } .bi-heat .v5 { --bi-step: 50%; } .bi-heat .v6 { --bi-step: 63%; } .bi-heat .v7 { --bi-step: 78%; }
+.bi-heat .bi-pick { width: 100%; max-width: none; margin: 0; padding: 0; overflow: visible; text-align: center; }
+.bi-heat .bi-pick:hover { background: none; color: inherit; text-decoration: underline; }
+.bi-heat td:has([aria-pressed="true"]) { outline: 2px solid var(--mat-text); outline-offset: -1px; font-weight: 700; }
+
+/* ---- text and picture ---- */
+.bi-text { overflow: auto; overflow-wrap: anywhere; }
+.bi-text > :first-child { margin-top: 0; }
+.bi-text > :last-child { margin-bottom: 0; }
+.bi-text :is(p, ul) { margin: 0 0 var(--mat-space-2); }
+.bi-text ul { padding-left: 1.2em; list-style: disc; }
+.bi-text h3 { margin: 0 0 var(--mat-space-1); font-size: var(--mat-fs-xl); line-height: 1.25; }
+.bi-text h4 { margin: 0 0 var(--mat-space-1); font-size: var(--mat-fs-lg); }
+.bi-image { flex: 1; width: 100%; min-height: 0; object-fit: contain; }
+.bi-image.is-cover { object-fit: cover; }
+
+/* ---- the way down, and what can be done with a chosen value ---- */
+.bi-path { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; overflow: hidden; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); white-space: nowrap; }
+.bi-path .mat-icon { flex: none; font-size: .8rem; }
+.bi-path button { padding: 1px 4px; border: 0; border-radius: var(--mat-radius-sm); background: none; color: var(--mat-accent-text); font: inherit; cursor: pointer; }
+.bi-path button:first-child { margin-left: -4px; }
+.bi-path button:hover { background: var(--mat-accent-soft); }
+.bi-path span { padding: 1px 4px; font-weight: 600; }
+.bi-act { position: absolute; z-index: 3; bottom: -18px; left: 50%; display: flex; align-items: center; gap: 2px; max-width: calc(100% - 16px); padding: 4px 4px 4px 14px; border: 1px solid var(--mat-border); border-radius: 999px; background: var(--mat-surface); box-shadow: var(--mat-shadow-2); font-size: var(--mat-fs-sm); transform: translateX(-50%); }
+.bi-act strong { min-width: 0; margin-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-act .mat-btn { flex: none; border-radius: 999px; }
+
+/* ---- the rows behind a value, and one tile on the whole screen ---- */
+.mat-dialog.bi-rows { width: min(1100px, calc(100vw - 32px)); max-width: none; }
+.bi-rows .mat-dialog__body { display: flex; min-height: 0; flex-direction: column; overflow: hidden; }
+.bi-rows .bi-scroll { margin: var(--mat-space-3) 0 0; border: 1px solid var(--mat-border); border-radius: var(--mat-radius); }
+.mat-dialog.bi-large { width: calc(100vw - 48px); max-width: none; height: calc(100dvh - 48px); max-height: none; padding: 0; overflow: visible; }
+.bi-large > .bi-box { width: 100%; height: 100%; border: 0; }
+.bi-large > .bi-box .bi-box__menu { display: none; }
+.bi-large .bi-act { bottom: 12px; }
+.bi-large > .bi-box .bi-box__head { padding-right: 48px; }
+.bi-large__close { position: absolute; z-index: 4; top: 8px; right: 8px; }
+
+/* ---- a phone: the tiles below each other, two key figures side by side ---- */
+@media (max-width: 719px) {
+  :root { --bi-gap: 12px; }
+  .bi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .bi-grid > .bi-box { grid-column: 1 / -1; grid-row: auto; height: 340px; }
+  .bi-grid > .bi-box.is-half { grid-column: span 1; padding: 12px 14px; }
+  .bi-grid > .bi-box.is-number { height: 148px; }
+  .bi-grid > .bi-box.is-number.is-plain { height: auto; min-height: 96px; }
+  .bi-grid > .bi-box.is-gauge { height: 240px; }
+  .bi-grid > .bi-box.is-text { height: auto; min-height: 0; }
+  .bi-grid > .bi-box.is-image { height: 200px; }
+  .bi-grid > .bi-box:is(.is-table, .is-pivot) { height: auto; max-height: 420px; }
+  .bi-grid > .bi-box.is-half .bi-box__menu { display: none; }
+  .bi-bar__toggle { display: inline-flex; }
+  .bi-filters-row { display: none; }
+  .bi-bar.is-open .bi-filters-row { display: grid; }
+  .bi-filter .mat-picker { flex: 1; }
+  .bi-filter .mat-picker__trigger { width: 100%; max-width: none; }
+  .bi-filter:has(.bi-filter__days:not([hidden])) { flex-wrap: wrap; }
+  .bi-filter__days { flex: 1 0 100%; border-left: 0; border-top: 1px solid var(--mat-border); }
+  .bi-head-actions .mat-btn--secondary span { display: none; }
+  .mat-page__head:has(.bi-head-actions) { flex-wrap: wrap; gap: var(--mat-space-2) var(--mat-space-4); }
+  .mat-page__head:has(.bi-head-actions) .mat-page__title { flex: 1 1 auto; }
+  .bi-head-actions { flex: 0 0 auto; }
+}
+@media (min-width: 720px) and (max-width: 1099px) { .mat-card.bi-box { padding: 12px 14px; } :root { --bi-gap: 12px; } }
+
+@media print {
+  .bi-bar, .bi-box__menu, .bi-act, .bi-head-actions { display: none; }
+  .mat-card.bi-box { break-inside: avoid; box-shadow: none; }
+}
+.bi-box:not([data-as="table"]) .mat-menu__item[data-as="chart"], .bi-box[data-as="table"] .mat-menu__item[data-as="table"] { display: none; }

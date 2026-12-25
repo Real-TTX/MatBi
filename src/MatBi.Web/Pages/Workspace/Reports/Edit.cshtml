@@ -1,0 +1,77 @@
+@page "/w/{workspace}/reports/{report}/edit"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Report.New"] : Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = Model.Fresh ? new Crumb[] { new(T["Nav.Reports"], Model.Here("/reports")) } : new Crumb[] { new(T["Nav.Reports"], Model.Here("/reports")), new(Model.Title, Model.Here("/reports/" + Model.Report)) };
+}
+@if (Model.Board is not { } board)
+{
+    if (Model.Dashboards.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(new EmptyStateModel("dashboard", T["Report.NoDashboard"], T["Report.NoDashboard.Text"], true, Model.Here("/dashboards"), T["Nav.Dashboards"]))" />
+    }
+    else
+    {
+        <h2 class="bi-section">@T["Report.Choose"]</h2>
+        <div class="bi-tiles">
+            @foreach (var one in Model.Dashboards)
+            {
+                <a class="mat-card bi-tile" href="@Model.Here("/reports/new/edit?dashboard=" + one.Id)"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("dashboard")</span><span class="bi-tile__text"><strong>@one.Name</strong><small>@one.Description</small></span></a>
+            }
+        </div>
+    }
+
+    return;
+}
+<form class="mat-form" method="post" action="@Model.Here($"/reports/{Model.Report}/edit")" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <input type="hidden" name="Dashboard" value="@Model.Dashboard" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" hint="@T["Report.From", Model.BoardName]" />
+            @if (Model.Sheets.Count > 2)
+            {
+                <mat-field name="PageId" kind="select" label="@T["Report.Page"]" options="@Model.Sheets" value="@(Model.PageId ?? "")" />
+            }
+            <mat-field name="Pdf" kind="switch" label="@T["Report.Pdf"]" value="@Model.Pdf" />
+            <mat-field name="Excel" kind="switch" label="@T["Report.Excel"]" value="@Model.Excel" />
+            <mat-field name="Csv" kind="switch" label="@T["Report.Csv"]" value="@Model.Csv" hint="@T["Report.Csv.Hint"]" />
+            <mat-field name="Figures" kind="switch" label="@T["Report.Figures"]" value="@Model.Figures" />
+            @if (Model.Words)
+            {
+                <mat-field name="Summary" kind="switch" label="@T["Report.Summary"]" value="@Model.Summary" />
+            }
+        </div>
+    </div>
+    @if (board.Document.Filters.Count > 0)
+    {
+        <h2 class="bi-section">@T["Board.Filters"]</h2>
+        <div class="mat-card">
+            <div class="mat-card__body mat-form"><partial name="_FilterFields" model="board" /></div>
+        </div>
+    }
+    <h2 class="bi-section">@T["Report.To"]</h2>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Who" kind="picker" multiple clearable label="@T["Report.Who"]" options="@Model.People" value="@Model.Who" placeholder="@T["Page.Choose"]" hint="@T["Report.Rights"]" />
+            @if (Model.Outside is not null)
+            {
+                <mat-field name="Addresses" kind="textarea" rows="3" label="@T["Report.Addresses"]" optional value="@Model.Addresses" placeholder="name@example.com" hint="@Model.Outside" />
+            }
+        </div>
+    </div>
+    <h2 class="bi-section">@T["Plan.Schedule"]</h2>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form"><partial name="_Plan" model="Model" /></div>
+    </div>
+    @if (Model.Fresh)
+    {
+        <mat-buttons save="@T["Page.Create"]" back="@Model.Here("/reports")" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.Here("/reports/" + Model.Report)" delete-handler="Delete" delete-label="@T["Page.Delete"]" delete-confirm="@T["Report.Delete", Model.Title]" />
+    }
+</form>

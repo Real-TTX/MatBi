@@ -1,0 +1,107 @@
+@model ResultView
+@{
+    var result = Model.Result;
+    var link = ViewData["Sort"] as Func<int, string>;
+    var sorted = ViewData["Sorted"] as string ?? "";
+    var chart = Model.Chart();
+}
+@if (result.Dimensions.Count == 0)
+{
+    <div class="bi-tiles">
+        @for (var i = 0; i < result.Measures.Count; i++)
+        {
+            var (now, before) = (result.Rows[0].Values[i], Model.Compares ? result.Rows[0].Compared[i] : null);
+            var change = Model.ShowsChange ? ResultView.Change(now, before) : null;
+            <div class="mat-card"><div class="mat-card__body mat-stat">
+                <span class="mat-stat__label">@result.Measures[i].Name</span>
+                <span class="mat-stat__value">@Model.Value(i, now)</span>
+                @if (Model.Compares)
+                {
+                    <span class="bi-sub">@Model.ComparedName(result.Measures[i]): @Model.Value(i, before)@if (change is { } by)
+                    {<text> · @ResultView.Percent(by)</text>}</span>
+                }
+            </div></div>
+        }
+    </div>
+}
+else if (result.Rows.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("chart-column", T["Explore.Nothing"], T["Explore.Nothing.Text"], true))" />
+}
+else
+{
+    @if (chart is not null)
+    {
+        <div class="mat-card"><div class="mat-card__body"><div class="bi-chart" data-chart="@chart" role="img" aria-label="@T["Explore.Chart.Label"]"></div></div></div>
+    }
+    <div class="mat-list">
+        <p class="bi-count">@T[result.More ? "Explore.More" : "Explore.Lines", UiHtml.Number(result.Rows.Count)]</p>
+        <div class="mat-table-wrap bi-data-wrap" tabindex="0" role="region" aria-label="@T["Explore.Table"]">
+            <table class="bi-data">
+                <thead>
+                    <tr>
+                        @{ var at = 0; }
+                        @foreach (var (name, number) in result.Dimensions.Select(x => (Cells.Heading(x), Cells.IsNumber(x.Type))).Concat(result.Measures.Select(x => (x.Name, true))).Concat(Model.Compares ? result.Measures.Select(x => (Model.ComparedName(x), true)) : []))
+                        {
+                            var order = at++;
+                            <th scope="col" class="@(number ? "bi-num" : null)" aria-sort="@(sorted == $"{order}d" ? "descending" : sorted == $"{order}" ? "ascending" : null)">@if (link is null)
+                            {@name}
+                            else
+                            {<a class="mat-table__sort" href="@link(order)">@name@UiHtml.Icon("arrow-up")</a>}</th>
+                        }
+                        @if (Model.ShowsChange)
+                        {
+                            foreach (var measure in result.Measures)
+                            {
+                                <th scope="col" class="bi-num">@T["Explore.Change"]@(result.Measures.Count > 1 ? $" {measure.Name}" : "")</th>
+                            }
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in result.Rows)
+                    {
+                        <tr>
+                            @for (var i = 0; i < row.Keys.Count; i++)
+                            {
+                                <td class="@(Cells.IsNumber(result.Dimensions[i].Type) ? "bi-num" : null)">@Cells.Short(Model.Key(row, i))</td>
+                            }
+                            @for (var i = 0; i < row.Values.Count; i++)
+                            {
+                                <td class="bi-num">@Model.Value(i, row.Values[i])</td>
+                            }
+                            @for (var i = 0; i < row.Compared.Count; i++)
+                            {
+                                <td class="bi-num">@Model.Value(i, row.Compared[i])</td>
+                            }
+                            @for (var i = 0; Model.ShowsChange && i < row.Values.Count; i++)
+                            {
+                                <td class="bi-num">@(ResultView.Change(row.Values[i], row.Compared[i]) is { } change ? ResultView.Percent(change) : "–")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                @if (result.Total is { } total)
+                {
+                    <tfoot>
+                        <tr>
+                            <th scope="row" colspan="@result.Dimensions.Count">@T["Explore.Total"]</th>
+                            @for (var i = 0; i < total.Values.Count; i++)
+                            {
+                                <td class="bi-num">@Model.Value(i, total.Values[i])</td>
+                            }
+                            @for (var i = 0; i < total.Compared.Count; i++)
+                            {
+                                <td class="bi-num">@Model.Value(i, total.Compared[i])</td>
+                            }
+                            @for (var i = 0; Model.ShowsChange && i < total.Values.Count; i++)
+                            {
+                                <td class="bi-num">@(ResultView.Change(total.Values[i], total.Compared[i]) is { } change ? ResultView.Percent(change) : "–")</td>
+                            }
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+}

@@ -1,0 +1,70 @@
+@page "/w/{workspace}/reports/{report:long}"
+@model ViewModel
+@{
+    var report = Model.Report;
+    ViewData["Title"] = report.Name;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Reports"], Model.Here("/reports")) };
+    var parts = new[] { report.Pdf ? T["Report.Pdf"] : null, report.Excel ? T["Report.Excel"] : null, report.Csv ? T["Report.Csv"] : null, report.Figures ? T["Report.Figures"] : null, report.Summary ? T["Report.Summary"] : null }.OfType<string>();
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (!Model.CanSend && report.Drive is null)
+{
+    <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Report.NoMail"]</div></div>
+}
+<div class="mat-card" data-refresh="@(Model.IsRunning ? "3" : null)">
+    <div class="mat-card__body">
+        <dl class="mat-kv">
+            <dt>@T["Report.Dashboard"]</dt><dd><a href="@Model.Here($"/dashboards/{report.DashboardId}{BoardState.Address(report.Page, report.Fields)}")">@report.Dashboard</a>@(Model.Sheet is null ? "" : " · " + Model.Sheet)</dd>
+            <dt>@T["Board.Filters"]</dt><dd>@Model.Filters</dd>
+            <dt>@T["Report.Content"]</dt><dd>@string.Join(", ", parts)</dd>
+            @if (report.Audience.Count + report.Addresses.Count > 0)
+            {
+                <dt>@T["Report.To"]</dt><dd>@string.Join(", ", report.Audience.Select(x => x.Name).Concat(report.Addresses))<small class="bi-sub">@T["Report.Rights"]</small></dd>
+            }
+            @if (report.Drive is { } drive)
+            {
+                <dt>MatDrive</dt><dd>@drive.Path<small class="bi-sub">@(drive.Person is null ? T["Report.Drive.Gone"] : T["Report.Drive.Rights", drive.Person])</small></dd>
+            }
+            <dt>@T["Plan.Schedule"]</dt><dd>@PlanPage.When(report.Plan)</dd>
+            <dt>@T["Report.Next"]</dt><dd>@if (report.Paused)
+            {<span class="mat-pill">@T["Report.Paused"]</span>}
+            else
+            {@UiDates.Stamp(report.NextRunAt)}</dd>
+            <dt>@T["Report.Owner"]</dt><dd>@(report.Owner ?? "–")</dd>
+        </dl>
+    </div>
+</div>
+<form method="post" class="mat-actions">
+    <button class="mat-btn mat-btn--primary" type="submit" disabled="@(!Model.CanSend)" formaction="@Model.Here($"/reports/{report.Id}?handler=Send")">@UiHtml.Icon("mail")<span>@T["Report.SendToMe"]</span></button>
+    @if (report.Drive is not null)
+    {
+        <button class="mat-btn mat-btn--secondary" type="submit" formaction="@Model.Here($"/reports/{report.Id}?handler=Store")">@UiHtml.Icon("folder")<span>@T["Report.Drive.Now"]</span></button>
+    }
+    <a class="mat-btn mat-btn--secondary" href="@Model.Here($"/reports/{report.Id}/edit")">@UiHtml.Icon("edit")<span>@T["Page.Edit"]</span></a>
+    <button class="mat-btn mat-btn--ghost" type="submit" formaction="@Model.Here($"/reports/{report.Id}?handler=Pause&on={(report.Paused ? "false" : "true")}")">@UiHtml.Icon(report.Paused ? "play" : "pause")<span>@T[report.Paused ? "Report.Resume" : "Report.Pause"]</span></button>
+    <a class="mat-btn mat-btn--ghost" href="@Model.Here($"/reports/{report.Id}/drive")">@UiHtml.Icon("cloud")<span>@T["Report.Drive.Title"]</span></a>
+</form>
+<h2 class="bi-section">@T["Import.History"]</h2>
+@if (Model.Runs.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("clock", T["Report.NoRuns"], T["Report.NoRuns.Text"], true))" />
+}
+else
+{
+    <mat-table caption="@T["Import.History"]">
+        <thead>
+            <tr><th scope="col">@T["Import.Started"]</th><th scope="col">@T["Report.To"]</th><th scope="col">@T["Report.Result"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var run in Model.Runs)
+            {
+                <tr>
+                    <td data-label="@T["Import.Started"]" class="mat-table__primary"><a href="@Model.Here($"/reports/{report.Id}/runs/{run.Id}")">@UiDates.Stamp(run.StartedAt)</a></td>
+                    <td data-label="@T["Report.To"]" class="mat-table__keep-label">@(run.OnlyDrive ? "MatDrive" : run.OnlyTo is { } one ? T["Report.OnlyTo", one] : T["Report.Everybody"])</td>
+                    <td data-label="@T["Report.Result"]" class="mat-table__keep-label"><span class="mat-pill @Cells.Pill(run.State)">@Cells.Sent(run)</span>@if (run.Error is not null)
+                    {<small class="bi-sub">@run.Error</small>}</td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}

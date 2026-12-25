@@ -1,0 +1,17 @@
+@model TileView
+<div class="bi-number">
+    <strong class="bi-number__value @Model.NumberSize">@Model.TextOf(Model.Value)</strong>
+    @if (Model.Change is { } change)
+    {
+        <p class="bi-number__change @Model.Tone">@UiHtml.Icon(Model.Direction switch { > 0 => "arrow-up", < 0 => "arrow-down", _ => "arrow-right" })<span>@change <span class="bi-number__than">@T["Tile.Than." + Model.Data.Compare]</span></span></p>
+        <p class="bi-number__before">@T["Tile.Before." + Model.Data.Compare]: @Model.TextOf(Model.Before)</p>
+    }
+    else if (Model.Data.Compare != Compare.None)
+    {
+        <p class="bi-number__change">@T["Tile.NoCompare"]</p>
+    }
+    @if (Model.Trend is { } trend)
+    {
+        <svg class="bi-spark" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="@T["Tile.Trend", trend.Ends]"><path class="bi-spark__area" d="@trend.Area" /><path class="bi-spark__line" d="@trend.Line" /></svg>
+    }
+</div>

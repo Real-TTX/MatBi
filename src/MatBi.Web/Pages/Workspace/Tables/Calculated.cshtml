@@ -1,0 +1,42 @@
+@page "/w/{workspace}/tables/calculated/{line}"
+@model CalculatedModel
+@{
+    ViewData["Title"] = Model.Stored?.Name ?? T["Calculated.New"];
+    ViewData["Parents"] = Model.Fresh ? new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")) } : new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")), new(Model.Stored!.Name, Model.Here("/tables/" + Model.Line)) };
+}
+@if (Model.Problem is { } problem)
+{
+    <div class="mat-alert mat-alert--warning" role="status">@UiHtml.Icon("alert")<div>@T["Calculated.Failed"] @problem</div></div>
+}
+@if (Model.Stored is { Restricted.Count: > 0 } stored)
+{
+    <form method="post" action="@Model.Here($"/tables/calculated/{Model.Line}?handler=Release")" asp-antiforgery="true">
+        <input type="hidden" name="release" value="@(stored.Released ? "false" : "true")" />
+        <div class="mat-alert mat-alert--info" role="status">@UiHtml.Icon("shield")<div>@T[stored.Released ? "Calculated.Released" : "Calculated.Closed", string.Join(", ", stored.Restricted)]
+            @if (Model.MayRelease)
+            {
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm">@T[stored.Released ? "Calculated.Close" : "Calculated.Release"]</button>
+            }
+        </div></div>
+    </form>
+}
+<form class="mat-form" method="post" action="@Model.Here("/tables/calculated/" + Model.Line)" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            <mat-field name="Description" kind="textarea" rows="2" label="@T["Page.Description"]" optional value="@Model.Description" maxlength="@Limits.Description" />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <partial name="_QueryFields" model="Model.Selection" />
+        </div>
+    </div>
+    <mat-buttons save="@T[Model.Fresh ? "Page.Create" : "Page.Save"]" back="@Model.Here(Model.Fresh ? "/tables" : "/tables/" + Model.Line)" delete-handler="@(Model.Fresh ? null : "Delete")" delete-confirm="@T["Table.Delete", Model.Stored?.Name ?? ""]" />
+</form>
+@if (!Model.Fresh)
+{
+    <form method="post" action="@Model.Here($"/tables/calculated/{Model.Line}?handler=Refresh")" asp-antiforgery="true"><div class="mat-actions"><button type="submit" class="mat-btn mat-btn--secondary">@UiHtml.Icon("refresh")<span>@T["Calculated.Refresh"]</span></button></div></form>
+}

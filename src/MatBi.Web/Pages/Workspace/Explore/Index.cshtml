@@ -1,0 +1,59 @@
+@page "/w/{workspace}/explore"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Explore"];
+    ViewData["Explore"] = true;
+    ViewData["Script"] = "explore.js";
+    ViewData["Sort"] = (Func<int, string>)Model.Sorted;
+    ViewData["Sorted"] = Model.Selection.Sort;
+}
+@if (!Model.HasTables)
+{
+    <partial name="_MatEmpty" model="@(Model.MayEdit ? new EmptyStateModel("table", T["Table.Empty"], T["Table.Empty.Text"], true, Model.Here("/tables/file"), T["Table.FromFile"]) : new EmptyStateModel("table", T["Table.Empty"], T["Workspace.Empty.Wait"], true))" />
+    return;
+}
+@if (Model.MayAsk)
+{
+    <form class="mat-form" method="post" action="@Model.Here("/explore?handler=Ask")" asp-antiforgery="true" novalidate>
+        <div class="mat-card"><div class="mat-card__body bi-ask">
+            <mat-field name="Question" label="@T["Explore.Ask"]" value="@Model.Question" maxlength="@ModelAi.LongestQuestion" placeholder="@T["Explore.Ask.Example"]" autocomplete="off" />
+            <button type="submit" class="mat-btn mat-btn--primary">@UiHtml.Icon("sparkles")<span>@T["Explore.Ask.Go"]</span></button>
+        </div></div>
+    </form>
+}
+@if (Model.Understood is { } understood)
+{
+    <p class="bi-count" role="status">@UiHtml.Icon("sparkles") @T["Explore.Understood"] <strong>@understood</strong></p>
+}
+<form class="mat-form" method="get" action="@Model.Here("/explore")" data-explore novalidate>
+    <div class="mat-card">
+        <details class="mat-collapse mat-card__body bi-choice" open="@(Model.Understood is null)">
+            <summary>@UiHtml.Icon("sliders")<span>@T["Explore.Choice"]</span>@UiHtml.Icon("chevron-down", "mat-accordion__chev")</summary>
+            <div class="mat-form">
+                <partial name="_QueryFields" model="Model.Selection" />
+                <div class="mat-btn-row bi-show"><button type="submit" class="mat-btn mat-btn--primary">@T["Explore.Show"]</button></div>
+            </div>
+        </details>
+    </div>
+</form>
+@if (Model.Problem is { } problem)
+{
+    <div class="mat-alert mat-alert--warning" role="alert">@UiHtml.Icon("alert")<div>@problem</div></div>
+}
+else if (Model.Result is { } result)
+{
+    <partial name="_Result" model="result" />
+    @if (Model.MayEdit)
+    {
+        <div class="mat-actions"><a class="mat-btn mat-btn--secondary" href="@Model.Here("/dashboards/add?" + Model.Selection.Address())">@UiHtml.Icon("dashboard")<span>@T["Explore.ToDashboard"]</span></a><a class="mat-btn mat-btn--secondary" href="@Model.Here("/tables/calculated/new?" + Model.Selection.Address())">@UiHtml.Icon("calculator")<span>@T["Explore.AsTable"]</span></a>@if (Model.Selection.Measures.Length > 0)
+        {<a class="mat-btn mat-btn--secondary" href="@Model.Here("/alarms/new/edit?" + Model.Selection.Address())">@UiHtml.Icon("bell")<span>@T["Alarm.FromExplore"]</span></a>}</div>
+    }
+}
+else if (Model.Selection.MeasureChoices.Count == 0 && Model.MayEdit)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("sum", T["Measure.Empty"], T["Measure.Empty.Text"], true, Model.Here("/measures/new"), T["Measure.New"]))" />
+}
+else
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("chart-column", T["Explore.Empty"], T["Explore.Empty.Text"], true))" />
+}

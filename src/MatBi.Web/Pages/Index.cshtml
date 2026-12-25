@@ -1,0 +1,32 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Home.Title", Model.Person.Name];
+}
+@if (Model.Workspaces.Count == 0 && Model.Dashboards.Count == 0)
+{
+    <partial name="_MatEmpty" model="Model.Empty" />
+}
+@if (Model.Numbers.Count > 0)
+{
+    <h2 class="bi-head">@T["Home.Numbers"]</h2>
+    <partial name="_Home" model="Model.Numbers" />
+}
+@if (Model.Alarms.Count > 0)
+{
+    <h2 class="bi-head">@T["Nav.Alarms"]</h2>
+    <partial name="_Alarms" model="Model.Alarms" />
+}
+@if (Model.Dashboards.Count > 0)
+{
+    <div class="bi-head bi-head--more"><h2>@T["Nav.Dashboards"]</h2>@if (Model.Shared > 0) {<a href="/shared">@T["Shared.All", Model.Shared]</a>}</div>
+    <partial name="_Dashboards" model="(Model.Dashboards, false)" />
+}
+@if (Model.Workspaces.Count > 0)
+{
+    if (Model.Dashboards.Count > 0)
+    {
+        <h2 class="bi-head">@T["Nav.Workspaces"]</h2>
+    }
+    <partial name="_Workspaces" model="Model.Workspaces" />
+}

@@ -1,0 +1,15 @@
+@model QuerySelection
+@* What is asked: measures, dimensions, period and filters. The names of the fields are those of the address, see QuerySelection. *@
+<div class="bi-fields">
+    <mat-field name="m" kind="picker" multiple label="@T["Explore.Measures"]" options="@Model.MeasureChoices" value="@Model.Measures" placeholder="@T["Page.Choose"]" />
+    <mat-field name="d" kind="picker" clearable label="@T["Explore.Dimension"]" options="@Model.DimensionChoices" value="@Model.Dimension" placeholder="@T["Page.Choose"]" />
+    <mat-field name="s" kind="picker" clearable label="@T["Explore.Split"]" options="@Model.DimensionChoices" value="@Model.Split" placeholder="@T["Explore.Split.None"]" />
+    <partial name="_QueryPeriod" model="Model" />
+    <mat-field name="c" kind="select" label="@T["Explore.Compare"]" options="@QuerySelection.CompareChoices" value="@Model.Compare" />
+    @if (ViewData["Explore"] is true)
+    {
+        <mat-field name="n" kind="select" label="@T["Explore.Top"]" options="@Model.TopChoices" value="@(Model.Top == 0 ? "" : UiHtml.Number(Model.Top))" />
+        <mat-field name="g" kind="select" label="@T["Explore.Chart"]" options="@QuerySelection.ChartChoices" value="@Model.Chart" />
+    }
+</div>
+<partial name="_QueryFilters" model="Model" />

@@ -1,0 +1,23 @@
+@page "/w/{workspace}/reports/{report:long}/drive"
+@model DriveModel
+@{
+    ViewData["Title"] = T["Report.Drive.Title"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Reports"], Model.Here("/reports")), new(Model.Shown.Name, Model.Here("/reports/" + Model.Report)) };
+}
+<form class="mat-form" method="post" action="@Model.At(Model.Folder)" asp-antiforgery="true">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <p>@T["Report.Drive.Text"]</p>
+    <partial name="_DriveFolder" model="Model.Picker" />
+    <div class="mat-actions">
+        @if (Model.Picker.Folder is not null)
+        {
+            <button class="mat-btn mat-btn--primary" type="submit">@T["Drive.Here"]</button>
+        }
+        <a class="mat-btn mat-btn--secondary" href="@Model.Here("/reports/" + Model.Report)">@T["Page.Back"]</a>
+        @if (Model.Shown.Drive is not null)
+        {
+            <button class="mat-btn mat-btn--ghost" type="submit" formaction="@Model.Here($"/reports/{Model.Report}/drive?handler=End")">@T["Report.Drive.End"]</button>
+        }
+    </div>
+</form>

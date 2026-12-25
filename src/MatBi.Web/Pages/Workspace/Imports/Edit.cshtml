@@ -1,0 +1,114 @@
+@page "/w/{workspace}/imports/{import}/edit"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Import.New"] : Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = Model.Fresh ? new Crumb[] { new(T["Nav.Imports"], Model.Here("/imports")) } : new Crumb[] { new(T["Nav.Imports"], Model.Here("/imports")), new(Model.Title, Model.Here("/imports/" + Model.Import)) };
+}
+@if (Model.Source is not { } source)
+{
+    @if (Model.Sources.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(new EmptyStateModel("database", T["Source.Empty"], T["Source.Empty.Text"], true, Model.Here("/sources/new"), T["Source.New"]))" />
+    }
+    else
+    {
+        <h2 class="bi-section">@T["Import.Choose"]</h2>
+        <div class="bi-tiles">
+            @foreach (var one in Model.Sources)
+            {
+                <a class="mat-card bi-tile" href="@Model.Here("/imports/new/edit?from=" + one.Id)"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon(Cells.SourceIcon(one.Kind))</span><span class="bi-tile__text"><strong>@one.Name</strong><small>@T["SourceKind." + one.Kind]</small></span></a>
+            }
+        </div>
+    }
+}
+else
+{
+<form class="mat-form" method="post" action="@Model.Here($"/imports/{Model.Import}/edit")" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <input type="hidden" name="From" value="@Model.From" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" hint="@T["Import.From", source.Name]" />
+            @if (Model.Fresh)
+            {
+                <mat-field name="TableName" label="@T["Import.TableName"]" optional value="@Model.TableName" maxlength="@Limits.Name" hint="@T["Import.TableName.Hint"]" />
+            }
+            @if (Model.IsDatabase)
+            {
+                <mat-field name="What" kind="radios" label="@T["Import.What"]" options="@Model.WhatChoices" value="@Model.What" />
+                @if (Model.Parts is { Count: > 0 } parts)
+                {
+                    <mat-field name="Table" kind="picker" label="@T["Import.Table"]" options="@parts" value="@Model.Table" placeholder="@T["Page.Choose"]" show-if="What" show-value="table" />
+                }
+                else
+                {
+                    <mat-field name="Table" label="@T["Import.Table"]" value="@Model.Table" maxlength="300" mono show-if="What" show-value="table" />
+                }
+                <mat-field name="Query" kind="textarea" rows="8" label="@T["Import.What.Query"]" value="@Model.Query" maxlength="20000" mono placeholder="select …" show-if="What" show-value="query" />
+            }
+            else if (source.Kind == SourceKind.App)
+            {
+                <mat-field name="Table" kind="picker" label="@T["Import.Table"]" options="@(Model.Parts ?? [new Choice(Model.Table ?? "", Model.Table ?? "")])" value="@Model.Table" placeholder="@T["Page.Choose"]" />
+            }
+            else if (source.Kind == SourceKind.Web)
+            {
+                <mat-field name="Path" label="@T["Import.Path"]" optional value="@Model.Path" maxlength="500" mono placeholder="data.items" hint="@T["Import.Path.Hint"]" />
+            }
+            else
+            {
+                @if (Model.Parts is { Count: > 0 } sheets)
+                {
+                    <mat-field name="Sheet" kind="select" label="@T["Import.Sheet"]" options="@sheets" value="@(Model.Sheet ?? sheets[0].Value)" />
+                }
+                else
+                {
+                    <mat-field name="Separator" kind="select" label="@T["Import.Separator"]" options="@Model.Separators" value="@(Model.Separator ?? "")" />
+                }
+                <mat-field name="NoHeader" kind="check" label="@T["Import.NoHeader"]" value="@Model.NoHeader" />
+            }
+            <div><button class="mat-btn mat-btn--secondary" type="submit" formaction="@Model.Here($"/imports/{Model.Import}/edit?handler=Preview")">@UiHtml.Icon("eye")<span>@T["Import.Preview"]</span></button></div>
+        </div>
+    </div>
+    @if (Model.Preview is { } preview)
+    {
+        <div class="mat-card" id="preview"><partial name="_Rows" model="preview" /></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            @if (source.Kind != SourceKind.App)
+            {
+                <mat-field name="Mode" kind="radios" label="@T["Import.Mode"]" options="@Model.Modes" value="@Model.Mode" />
+            }
+            @if (source.Kind == SourceKind.App)
+            {
+                @* the app knows itself what has changed *@
+            }
+            else if (Model.Columns is { Count: > 0 } columns)
+            {
+                <mat-field name="NewBy" kind="select" label="@T["Import.NewBy"]" options="@columns" value="@Model.NewBy" show-if="Mode" show-value="OnlyNew" />
+                <mat-field name="KeyBy" kind="select" label="@T["Import.KeyBy"]" options="@columns" value="@Model.KeyBy" clearable hint="@T["Import.KeyBy.Hint"]" show-if="Mode" show-value="OnlyNew" />
+            }
+            else
+            {
+                <mat-field name="NewBy" label="@T["Import.NewBy"]" value="@Model.NewBy" maxlength="@Limits.ColumnName" hint="@T["Import.NewBy.Hint"]" show-if="Mode" show-value="OnlyNew" />
+                <mat-field name="KeyBy" label="@T["Import.KeyBy"]" value="@Model.KeyBy" maxlength="@Limits.ColumnName" hint="@T["Import.KeyBy.Hint"]" show-if="Mode" show-value="OnlyNew" />
+            }
+            <partial name="_Plan" model="Model" />
+            @if (source.Kind == SourceKind.Drive)
+            {
+                <p class="bi-sub">@T["Drive.Plan"]</p>
+            }
+        </div>
+    </div>
+    @if (Model.Fresh)
+    {
+        <mat-buttons save="@T["Import.CreateAndStart"]" back="@Model.Here("/imports")" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.Here("/imports/" + Model.Import)" delete-handler="Delete" delete-confirm="@T["Import.Delete", Model.Title]" />
+    }
+</form>
+}

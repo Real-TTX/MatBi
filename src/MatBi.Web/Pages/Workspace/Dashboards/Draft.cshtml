@@ -1,0 +1,50 @@
+@page "/w/{workspace}/dashboards/draft"
+@model DraftModel
+@{
+    ViewData["Title"] = T["Draft.Title"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Dashboards"], Model.Here("/dashboards")) };
+}
+@if (Model.Found is { } found)
+{
+    @* Nothing of this exists before the button is pressed. *@
+    <form class="mat-form" method="post" action="@Model.Here("/dashboards/draft?handler=Take")" asp-antiforgery="true" novalidate id="draft">
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <input type="hidden" name="Proposal" value="@Model.Proposal" />
+        <div class="mat-card">
+            <div class="mat-card__body mat-form">
+                <mat-field name="Name" label="@T["Page.Name"]" value="@Model.Name" maxlength="@Limits.Name" required />
+                <div>
+                    <h2 class="mat-card__title">@T["Draft.Shows"]</h2>
+                    <ul class="bi-plan">@if (Model.Time is { } time)
+                    {<li>@UiHtml.Icon("calendar")<span>@T["Explore.Period"]: @time</span></li>}
+                    @foreach (var tile in Model.Tiles)
+                    {<li>@BoardTexts.Icon(tile.Kind)<span>@tile.Title</span></li>}</ul>
+                </div>
+                @if (found.New.Count > 0)
+                {
+                    <fieldset class="mat-stack bi-fieldset">
+                        <legend class="mat-card__title">@T["Draft.New"]</legend>
+                        <p class="mat-muted">@T["Draft.New.Text"]</p>
+                        @foreach (var measure in found.New)
+                        {
+                            <label class="mat-check"><input type="checkbox" name="Pick" value="@measure.Id" checked /><span class="mat-check__text">@measure.Form.Name<small class="bi-sub">@Model.Of(measure)</small></span></label>
+                        }
+                    </fieldset>
+                }
+            </div>
+        </div>
+        <mat-buttons save="@T["Draft.Take"]" save-icon="check" back="@Model.Here("/dashboards")" back-label="@T["Ai.Suggestions.Drop"]" />
+    </form>
+    return;
+}
+<form class="mat-form" method="post" action="@Model.Here("/dashboards/draft")" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Wish" kind="textarea" rows="3" label="@T["Draft.Wish"]" value="@Model.Wish" maxlength="@ModelAi.LongestQuestion" placeholder="@T["Draft.Wish.Example"]" autofocus />
+            <mat-field name="Table" kind="picker" clearable label="@T["Draft.Table"]" optional options="@Model.Tables" value="@Model.Table" placeholder="@T["Draft.Table.All"]" />
+        </div>
+    </div>
+    <mat-buttons save="@T["Draft.Go"]" save-icon="sparkles" back="@Model.Here("/dashboards")" />
+</form>

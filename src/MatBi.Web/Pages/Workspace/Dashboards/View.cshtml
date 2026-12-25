@@ -1,0 +1,73 @@
+@page "/w/{workspace}/dashboards/{line}"
+@model ViewModel
+@{
+    ViewData["Title"] = Model.Dashboard.Name;
+    ViewData["Sub"] = Model.Dashboard.Description;
+    ViewData["Wide"] = true;
+    ViewData["Script"] = "board.js";
+    ViewData["Parents"] = new Crumb[] { Model.List };
+    var edits = Model.Dashboard.Edits;
+    var older = !string.IsNullOrEmpty(Model.Version);
+    var query = HttpContext.Request.QueryString.Value;
+}
+@section Head {
+    <div class="bi-head-actions">
+        <form method="post" action="@Model.At("?handler=Favourite" + query?.Replace('?', '&'))" asp-antiforgery="true">
+            <input type="hidden" name="on" value="@(Model.Dashboard.Favourite ? "false" : "true")" />
+            <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon bi-star @(Model.Dashboard.Favourite ? "is-on" : null)" aria-pressed="@(Model.Dashboard.Favourite ? "true" : "false")" aria-label="@T["Dashboards.Favourite"]" title="@T["Dashboards.Favourite"]">@UiHtml.Icon("star")</button>
+        </form>
+        <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Model.At("/home")" aria-label="@T["Home.Pin"]" title="@T["Home.Pin"]">@UiHtml.Icon("home")</a>
+        @if (Model.Words)
+        {
+            <form method="post" action="@Model.At("/data?handler=Summary")" asp-antiforgery="true" data-summary>
+                <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="@T["Summary.Make"]" title="@T["Summary.Make"]">@UiHtml.Icon("sparkles")</button>
+            </form>
+        }
+        @if (Model.Scene is { } shown)
+        {
+            var several = shown.Board.Document.Pages.Count > 1;
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="@T["File.Take"]" title="@T["File.Take"]" data-menu-toggle="bi-pdf" data-menu-place="bottom" aria-haspopup="menu" aria-expanded="false">@UiHtml.Icon("download")</button>
+            <div class="mat-menu" id="bi-pdf" role="menu" aria-label="@T["File.Take"]" hidden>
+                <div class="mat-menu__head"><strong>@T["File.Take"]</strong></div>
+                <button type="button" class="mat-menu__item" role="menuitem" data-pdf="page">@UiHtml.Icon("file-text")<span>@T[several ? "File.Pdf.Page" : "File.Pdf"]</span></button>
+                @if (several)
+                {
+                    <button type="button" class="mat-menu__item" role="menuitem" data-pdf="all">@UiHtml.Icon("layers")<span>@T["File.Pdf.All"]</span></button>
+                }
+                <button type="button" class="mat-menu__item" role="menuitem" data-book>@UiHtml.Icon("table")<span>@T[several ? "File.Excel.All" : "File.Excel"]</span></button>
+                @if (Model.Drive)
+                {
+                    <a class="mat-menu__item" role="menuitem" href="@Model.At("/drive")" data-report="">@UiHtml.Icon("folder")<span>@T["Drive.Store"]</span></a>
+                }
+                @if (Model.Dashboard is { Owns: true, Published: not null })
+                {
+                    <a class="mat-menu__item" role="menuitem" href="/w/@Model.Dashboard.Workspace/reports/new/edit?dashboard=@Model.Dashboard.Id" data-report="dashboard=@Model.Dashboard.Id">@UiHtml.Icon("mail")<span>@T["Report.FromBoard"]</span></a>
+                }
+            </div>
+        }
+        @if (edits)
+        {
+            @if (Model.Dashboard.Level >= WorkspaceLevel.Manage)
+            {
+                <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Model.At("/share")" aria-label="@T["Share.Title"]" title="@T["Share.Title"]">@UiHtml.Icon("users")</a>
+            }
+            <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Model.At("/settings")" aria-label="@T["Nav.Settings"]" title="@T["Nav.Settings"]">@UiHtml.Icon("settings")</a>
+            <a class="mat-btn mat-btn--secondary" href="@Model.At("/edit")">@UiHtml.Icon("edit")<span>@T["Page.Edit"]</span></a>
+        }
+    </div>
+}
+@if (Model.Scene is null)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("dashboard", T["Board.NotYet"], T[edits ? "Board.NotYet.Edit" : "Board.NotYet.Text"], true))" />
+    return;
+}
+@if (older)
+{
+    <div class="mat-alert mat-alert--info bi-older">@UiHtml.Icon("info")<div>@(Model.Scene.Shown.Number is { } number ? T["Board.Older", number] : T["Board.Draft"]) <a href="@Model.At()">@T["Board.Newest"]</a></div></div>
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Words)
+{
+    <partial name="_Summary" model="@("")" />
+}
+<partial name="_Board" model="Model.Scene" />

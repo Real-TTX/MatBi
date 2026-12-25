@@ -1,0 +1,73 @@
+@page "/w/{workspace}/imports/{import:long}"
+@model ViewModel
+@{
+    var import = Model.Import;
+    ViewData["Title"] = import.Name;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Imports"], Model.Here("/imports")) };
+    var running = import.Last?.State == RunState.Running;
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+<div class="mat-card" data-refresh="@(running ? "3" : null)">
+    <div class="mat-card__body">
+        <dl class="mat-kv">
+            <dt>@T["Import.State"]</dt><dd>@if (import.Last is { } last)
+            {<span class="mat-pill @Cells.Pill(last.State)">@T["RunState." + last.State]</span>}
+            else
+            {@T["Page.Never"]}</dd>
+            @if (import.Last?.Error is { } error)
+            {
+                <dt>@T["Import.Error"]</dt><dd>@error</dd>
+            }
+            <dt>@T["Import.Source"]</dt><dd><a href="@Model.Here("/sources/" + import.SourceId)">@import.SourceName</a></dd>
+            <dt>@T["Import.Table"]</dt><dd><a href="@Model.Here("/tables/" + import.TableId)">@import.TableName</a></dd>
+            <dt>@T["Import.Mode"]</dt><dd>@T["LoadMode." + import.Mode]@(import.NewBy is null ? "" : $" ({import.NewBy})")@(import.KeyBy is null ? "" : $", {T["Import.KeyBy"]}: {import.KeyBy}")</dd>
+            <dt>@T["Plan.Schedule"]</dt><dd>@PlanPage.When(import.Plan)</dd>
+            @if (import.NextRunAt is not null)
+            {
+                <dt>@T["Import.Next"]</dt><dd>@UiDates.Stamp(import.NextRunAt)</dd>
+            }
+            <dt>@T["Import.Owner"]</dt><dd>@(import.Owner ?? "–")</dd>
+        </dl>
+    </div>
+</div>
+<form method="post" class="mat-actions">
+    @if (running)
+    {
+        <button class="mat-btn mat-btn--secondary" type="submit" formaction="@Model.Here($"/imports/{import.Id}?handler=Cancel")">@UiHtml.Icon("stop")<span>@T["Import.Cancel"]</span></button>
+    }
+    else
+    {
+        <button class="mat-btn mat-btn--primary" type="submit" formaction="@Model.Here($"/imports/{import.Id}?handler=Start")">@UiHtml.Icon("play")<span>@T["Import.Start"]</span></button>
+    }
+    <a class="mat-btn mat-btn--secondary" href="@Model.Here($"/imports/{import.Id}/edit")">@UiHtml.Icon("edit")<span>@T["Page.Edit"]</span></a>
+    @if (Model.MayCheck)
+    {
+        <a class="mat-btn mat-btn--ghost" href="@Model.Here($"/tables/{import.TableId}/columns")">@UiHtml.Icon("columns")<span>@T["Column.Check"]</span></a>
+    }
+</form>
+<h2 class="bi-section">@T["Import.History"]</h2>
+@if (Model.Runs.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("clock", T["Import.NoRuns"], T["Import.NoRuns.Text"], true))" />
+}
+else
+{
+    <mat-table caption="@T["Import.History"]">
+        <thead>
+            <tr><th scope="col">@T["Import.Started"]</th><th scope="col">@T["Import.Trigger"]</th><th scope="col">@T["Import.Seconds"]</th><th scope="col">@T["Table.Rows"]</th><th scope="col">@T["Import.State"]</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var run in Model.Runs)
+            {
+                <tr>
+                    <td data-label="@T["Import.Started"]" class="mat-table__primary">@UiDates.Stamp(run.StartedAt)</td>
+                    <td data-label="@T["Import.Trigger"]" class="mat-table__keep-label">@T[run.Scheduled ? "Import.ByPlan" : "Import.ByHand"]</td>
+                    <td data-label="@T["Import.Seconds"]" class="mat-table__keep-label">@(run.EndedAt is { } end ? UiHtml.Number((long)Math.Ceiling((end - run.StartedAt).TotalSeconds)) + " s" : "–")</td>
+                    <td data-label="@T["Table.Rows"]" class="mat-table__keep-label">@UiHtml.Number(run.Rows)</td>
+                    <td data-label="@T["Import.State"]" class="mat-table__keep-label"><span class="mat-pill @Cells.Pill(run.State)">@T["RunState." + run.State]</span>@if (run.Error is not null)
+                    {<small class="bi-sub">@run.Error</small>}</td>
+                </tr>
+            }
+        </tbody>
+    </mat-table>
+}

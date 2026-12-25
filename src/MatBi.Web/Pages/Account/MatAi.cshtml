@@ -1,0 +1,46 @@
+@page "/account/matai"
+@model MatAiModel
+@{
+    ViewData["Title"] = T["Tool.Title"];
+    ViewData["Narrow"] = true;
+}
+<partial name="_AccountTabs" />
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Code is { } code)
+{
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <p>@T["Tool.Code.Text"]</p>
+            <p class="bi-approval" id="code">@code</p>
+            <p><small class="bi-sub">@T["Tool.Code.Valid"]</small></p>
+        </div>
+    </div>
+    <div class="mat-actions"><a class="mat-btn mat-btn--secondary" href="/account/matai">@UiHtml.Icon("check-circle")<span>@T["Tool.Code.Done"]</span></a></div>
+}
+else
+{
+    <div class="mat-card">
+        <div class="mat-card__body">
+            <p>@T["Tool.Text"]</p>
+            <dl class="mat-kv">
+                <dt>@T["Drive.State"]</dt>
+                <dd>@if (!Model.There)
+                {<span class="mat-pill mat-pill--warn">@T["Tool.State.Off"]</span><small class="bi-sub">@T["Tool.State.Off.Text"]</small>}
+                else if (Model.State == ToolLinkState.None)
+                {<span class="mat-pill mat-pill--warn">@T["Tool.State.None"]</span>}
+                else
+                {<span class="mat-pill mat-pill--ok">@T["Drive.Connected"]</span><small class="bi-sub">@(Model.Since is { } since ? UiDates.Stamp(since) : T["Tool.State.Identity"])</small>}</dd>
+            </dl>
+        </div>
+    </div>
+    @if (Model.There)
+    {
+        <form method="post" class="mat-actions" action="/account/matai?handler=Code" asp-antiforgery="true">
+            <button class="mat-btn @(Model.State == ToolLinkState.None ? "mat-btn--primary" : "mat-btn--secondary")" type="submit">@UiHtml.Icon("plug")<span>@T[Model.State switch { ToolLinkState.None => "Drive.Connect", ToolLinkState.Identity => "Tool.Code.Connect", _ => "App.Renew" }]</span></button>
+            @if (Model.State == ToolLinkState.Code)
+            {
+                <button class="mat-btn mat-btn--ghost" type="submit" formaction="/account/matai?handler=Leave" data-confirm="@T["Tool.Leave.Text"]" data-confirm-ok="@T["Drive.Leave"]" data-confirm-danger>@UiHtml.Icon("x")<span>@T["Drive.Leave"]</span></button>
+            }
+        </form>
+    }
+}

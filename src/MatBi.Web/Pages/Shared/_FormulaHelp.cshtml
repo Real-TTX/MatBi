@@ -1,0 +1,13 @@
+@model (IReadOnlyList<string> Names, bool Measure)
+<details class="mat-collapse">
+    <summary>@T["Formula.Help"]</summary>
+    <div class="mat-stack">
+        <p>@T["Formula.Help.Names"] <span class="bi-code">@string.Join(", ", Model.Names)</span></p>
+        @if (Model.Measure)
+        {
+            <p>@T["Formula.Help.Aggregates"] <span class="bi-code">@string.Join(", ", Formula.Aggregates.Keys)</span></p>
+        }
+        <p>@T["Formula.Help.Functions"] <span class="bi-code">@string.Join(", ", Formula.Functions.Keys)</span></p>
+        <p>@T["Formula.Help.Text"]</p>
+    </div>
+</details>

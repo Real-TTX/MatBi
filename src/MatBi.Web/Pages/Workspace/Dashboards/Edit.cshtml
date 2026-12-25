@@ -1,0 +1,182 @@
+@page "/w/{workspace}/dashboards/{line}/edit"
+@model EditModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Tokens
+@{
+    Layout = "_Document";
+    ViewData["Title"] = Model.Dashboard.Name;
+    ViewData["Script"] = "editor/editor.js";
+    ViewData["Style"] = "editor.css";
+}
+<div class="bi-small">
+    @BoardTexts.Icon(TileKind.Combo)
+    <p>@T["Edit.Small"]</p>
+    <a class="mat-btn mat-btn--primary" href="@Model.At("?version=draft")">@UiHtml.Icon("eye")<span>@T["Edit.View"]</span></a>
+</div>
+<div class="bi-ed" data-editor="@Model.At("/edit")" data-start="@Model.Start" data-token="@Tokens.GetAndStoreTokens(HttpContext).RequestToken">
+    <header class="bi-ed__bar">
+        <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Model.At(Model.Dashboard.Published is null ? "?version=draft" : "")" aria-label="@T["Edit.Back"]" title="@T["Edit.Back"]">@UiHtml.Icon("back")</a>
+        <h1>@Model.Dashboard.Name</h1>
+        <span class="bi-ed__state" data-state="saved" role="status"><span class="bi-ed__dot"></span><span data-state-text>@T["Edit.Saved"]</span></span>
+        <div class="bi-ed__tools">
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-do="undo" disabled aria-label="@T["Edit.Undo"]" title="@T["Edit.Undo"] (Ctrl+Z)">@UiHtml.Icon("undo")</button>
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-do="redo" disabled aria-label="@T["Edit.Redo"]" title="@T["Edit.Redo"] (Ctrl+Y)">@UiHtml.Icon("redo")</button>
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-menu-toggle="bi-ed-menu" data-menu-place="bottom" aria-haspopup="menu" aria-expanded="false" aria-label="@T["Edit.More"]">@UiHtml.Icon("more-horizontal")</button>
+            <a class="mat-btn mat-btn--secondary" href="@Model.At("?version=draft")" data-do="view">@UiHtml.Icon("eye")<span>@T["Edit.View"]</span></a>
+            <button type="button" class="mat-btn mat-btn--primary" data-do="publish">@UiHtml.Icon("share")<span>@T["Edit.Publish"]</span></button>
+        </div>
+    </header>
+
+    <nav class="bi-ed__palette" aria-label="@T["Edit.Palette"]">
+        @foreach (var kind in Enum.GetValues<TileKind>())
+        {
+            <button type="button" class="bi-add" data-add="@kind" title="@T["Edit.Add", BoardTexts.Kind(kind)]">@BoardTexts.Icon(kind)<span>@BoardTexts.Kind(kind)</span></button>
+        }
+    </nav>
+
+    <main class="bi-ed__stage" id="main" tabindex="-1">
+        <div class="bi-ed__pages mat-tabs" role="tablist" aria-label="@T["Board.Pages"]" data-pages></div>
+        <div class="bi-ed__filters" data-filters></div>
+        <div class="bi-canvas" data-canvas></div>
+        <div class="bi-ed__empty" data-empty hidden>
+            @BoardTexts.Icon(TileKind.Combo)
+            <strong>@T["Edit.Empty"]</strong>
+            <p>@T["Edit.Empty.Text"]</p>
+        </div>
+    </main>
+
+    <aside class="bi-ed__panel" aria-label="@T["Edit.Settings"]" data-panel>
+        <form data-form="tile" hidden autocomplete="off">
+            <div class="bi-ed__head"><h2 data-tile-kind></h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="duplicate" aria-label="@T["Edit.Duplicate"]" title="@T["Edit.Duplicate"] (Ctrl+D)">@UiHtml.Icon("copy")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="remove" aria-label="@T["Edit.Remove"]" title="@T["Edit.Remove"] (@T["Edit.Key.Delete"])">@UiHtml.Icon("trash")</button>
+            </div>
+            <div class="bi-kinds" role="radiogroup" aria-label="@T["Explore.Chart"]" data-when="asks">
+                @foreach (var kind in Enum.GetValues<TileKind>().Where(x => DashboardRules.Shape(x).Asks))
+                {
+                    <button type="button" role="radio" aria-checked="false" data-kind="@kind" aria-label="@BoardTexts.Kind(kind)" title="@BoardTexts.Kind(kind)">@BoardTexts.Icon(kind)</button>
+                }
+            </div>
+            <mat-field name="title" label="@T["Tile.Title"]" maxlength="@DashboardRules.LongestName" placeholder="@T["Edit.Title.Automatic"]" />
+
+            <div data-when="text"><mat-field name="text" kind="textarea" rows="10" label="@T["TileKind.Text"]" maxlength="@DashboardRules.LongestText" hint="@T["Edit.Text.Hint"]" /></div>
+            <div data-when="image">
+                <div class="mat-field">
+                    <button type="button" class="mat-btn mat-btn--secondary" data-do="image">@UiHtml.Icon("upload")<span>@T["Edit.Image"]</span></button>
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-file />
+                </div>
+                <mat-field name="alt" label="@T["Edit.Alt"]" maxlength="200" hint="@T["Edit.Alt.Hint"]" />
+                <mat-field name="cover" kind="switch" label="@T["Edit.Cover"]" value="false" />
+            </div>
+
+            <div data-when="asks">
+                <div data-well="measures"><mat-field name="measures" kind="picker" clearable label="@T["Explore.Measures"]" options="@Model.Measures" placeholder="@T["Edit.Add.Measure"]" /></div>
+                <div data-well="lines" data-when="lines"><mat-field name="lines" kind="picker" clearable label="@T["Edit.Lines"]" options="@Model.Measures" placeholder="@T["Edit.Add.Measure"]" /></div>
+                <div data-well="rows" data-when="rows"><mat-field name="rows" kind="picker" clearable label="@T["Explore.Dimension"]" options="@Model.Dimensions" placeholder="@T["Edit.Add.Dimension"]" /></div>
+                <div data-well="cols" data-when="cols"><mat-field name="cols" kind="picker" clearable label="@T["Explore.Split"]" options="@Model.Dimensions" placeholder="@T["Edit.Add.Dimension"]" /></div>
+                <div data-when="gauge">
+                    <mat-field name="target" kind="number" label="@T["Edit.Target"]" step="any" />
+                    <mat-field name="targetMeasure" kind="picker" clearable label="@T["Edit.TargetMeasure"]" options="@Model.Measures" placeholder="@T["Page.Choose"]" />
+                </div>
+
+                <mat-field name="period" kind="select" label="@T["Explore.Period"]" options="@EditModel.Periods" />
+                <div data-when="days"><div class="mat-field"><label class="mat-label" for="days">@T["Period.Between"]</label><div class="mat-picker" data-picker="daterange" data-placeholder="@T["Board.Filter.Days"]"><input class="mat-picker__input" type="text" id="days" name="days" /></div></div></div>
+                @if (Model.DateColumns.Count > 1)
+                {
+                    <div data-when="periodColumn"><mat-field name="periodColumn" kind="picker" label="@T["Explore.PeriodColumn"]" options="@Model.DateColumns" /></div>
+                }
+                <div data-when="compares"><mat-field name="compare" kind="select" label="@T["Explore.Compare"]" options="@EditModel.Compares" /></div>
+                <div data-when="number"><mat-field name="trend" kind="picker" clearable label="@T["Edit.Trend"]" options="@Model.Dates" placeholder="@T["Edit.Trend.None"]" /></div>
+                <div data-when="wanted"><mat-field name="wanted" kind="select" label="@T["Edit.Wanted"]" options="@EditModel.WantedChoices" /></div>
+                <div class="bi-switches">
+                    <div data-when="bar"><mat-field name="lying" kind="switch" label="@T["Edit.Lying"]" value="false" /></div>
+                    <div data-when="stacks"><mat-field name="stacked" kind="switch" label="@T["Edit.Stacked"]" value="false" /></div>
+                    <div data-when="line"><mat-field name="area" kind="switch" label="@T["Edit.Area"]" value="false" /></div>
+                    <div data-when="marks"><mat-field name="labels" kind="switch" label="@T["Edit.Labels"]" value="false" /></div>
+                    <div data-when="totals"><mat-field name="totals" kind="switch" label="@T["Edit.Totals"]" value="false" /></div>
+                </div>
+
+                <details class="mat-collapse bi-more" data-when="more">
+                    <summary><span>@T["Edit.Order"]</span>@UiHtml.Icon("chevron-down", "mat-accordion__chev")</summary>
+                    <div data-when="sorts" data-sort></div>
+                    <div data-when="limits">
+                        <mat-field name="top" kind="select" label="@T["Explore.Top"]" options="@EditModel.Tops" value="0" />
+                        <div data-when="rest"><mat-field name="rest" kind="switch" label="@T["Edit.Rest"]" value="false" /></div>
+                    </div>
+                    <div data-well="drill" data-when="drills"><mat-field name="drill" kind="picker" clearable label="@T["Edit.Drill"]" options="@Model.Dimensions" placeholder="@T["Edit.Add.Dimension"]" hint="@T["Edit.Drill.Hint"]" /></div>
+                </details>
+                <details class="mat-collapse bi-more" data-own-filters>
+                    <summary><span>@T["Edit.Own"]</span><span class="mat-badge" data-own-count hidden></span>@UiHtml.Icon("chevron-down", "mat-accordion__chev")</summary>
+                    <div data-own-list></div>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-do="own-add">@UiHtml.Icon("plus")<span>@T["Edit.Own.Add"]</span></button>
+                </details>
+            </div>
+        </form>
+
+        <form data-form="filter" hidden autocomplete="off">
+            <div class="bi-ed__head"><h2>@T["Board.Filters"]</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="filter-left" aria-label="@T["Edit.Left"]" title="@T["Edit.Left"]">@UiHtml.Icon("chevron-left")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="filter-right" aria-label="@T["Edit.Right"]" title="@T["Edit.Right"]">@UiHtml.Icon("chevron-right")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="filter-remove" aria-label="@T["Edit.Remove"]" title="@T["Edit.Remove"]">@UiHtml.Icon("trash")</button>
+            </div>
+            <mat-field name="column" kind="picker" label="@T["Explore.Filter.Column"]" options="@Model.Columns" />
+            <mat-field name="label" label="@T["Page.Name"]" maxlength="@DashboardRules.LongestName" placeholder="@T["Edit.Title.Automatic"]" />
+            <div data-when="numeric"><mat-field name="control" kind="select" label="@T["Edit.Control"]" options="@(new Choice[] { new("Range", T["Edit.Control.Range"]), new("List", T["Edit.Control.List"]) })" /></div>
+            <div data-start-value></div>
+        </form>
+
+        <form data-form="page" autocomplete="off">
+            <div class="bi-ed__head"><h2>@T["Edit.PageSettings"]</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="page-left" aria-label="@T["Edit.Left"]" title="@T["Edit.Left"]">@UiHtml.Icon("chevron-left")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="page-right" aria-label="@T["Edit.Right"]" title="@T["Edit.Right"]">@UiHtml.Icon("chevron-right")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-do="page-remove" aria-label="@T["Edit.Page.Remove"]" title="@T["Edit.Page.Remove"]">@UiHtml.Icon("trash")</button>
+            </div>
+            <mat-field name="name" label="@T["Page.Name"]" maxlength="@DashboardRules.LongestName" />
+            <mat-field name="newFilter" kind="picker" label="@T["Edit.Filter.New"]" options="@Model.Columns" placeholder="@T["Page.Choose"]" hint="@T["Edit.Filter.New.Hint"]" />
+            <details class="mat-collapse bi-more" data-phone>
+                <summary>@UiHtml.Icon("smartphone")<span>@T["Edit.Phone"]</span>@UiHtml.Icon("chevron-down", "mat-accordion__chev")</summary>
+                <ol class="bi-well__list" data-phone-list></ol>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-do="phone-reset">@UiHtml.Icon("undo")<span>@T["Edit.Phone.Reset"]</span></button>
+            </details>
+        </form>
+    </aside>
+    <div class="mat-sr-only" role="status" data-say></div>
+    <p class="mat-sr-only" id="bi-ed-keys">@T["Edit.Keys"]</p>
+
+    <template data-template="own">
+        <div class="bi-own">
+            <mat-field name="ownColumn" id="own-column" kind="picker" label="@T["Explore.Filter.Column"]" options="@Model.Columns" placeholder="@T["Page.Choose"]" />
+            <mat-field name="ownKind" id="own-kind" kind="select" label="@T["Explore.Filter.Kind"]" options="@QuerySelection.KindChoices" />
+            <div data-when="ownList"><mat-field name="ownList" id="own-list" kind="picker" multiple clearable label="@T["Explore.Filter.Values"]" options="@(Array.Empty<Choice>())" placeholder="@T["Page.Choose"]" picker="sep=@BoardView.Between" /></div>
+            <div data-when="ownText"><mat-field name="ownText" id="own-text" label="@T["Explore.Filter.Values"]" maxlength="500" /></div>
+            <div data-when="ownNumber"><mat-field name="ownNumber" id="own-number" kind="number" step="any" label="@T["Explore.Filter.Values"]" /></div>
+            <div data-when="ownDay"><mat-field name="ownDay" id="own-day" kind="date-picker" label="@T["Explore.Filter.Values"]" /></div>
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-do="own-remove">@UiHtml.Icon("trash")<span>@T["Edit.Remove"]</span></button>
+        </div>
+    </template>
+    <template data-template="Period">
+        <mat-field name="start" kind="select" label="@T["Edit.Start"]" options="@BoardView.Periods" />
+        <div data-when="between"><div class="mat-field"><label class="mat-label" for="start-days">@T["Period.Between"]</label><div class="mat-picker" data-picker="daterange" data-placeholder="@T["Board.Filter.Days"]"><input class="mat-picker__input" type="text" id="start-days" name="startDays" /></div></div></div>
+    </template>
+    <template data-template="List"><mat-field name="start" kind="picker" multiple clearable label="@T["Edit.Start"]" options="@(Array.Empty<Choice>())" placeholder="@T["Board.Filter.All"]" picker="sep=@BoardView.Between" /></template>
+    <template data-template="Range">
+        <div class="bi-pair"><mat-field name="startFrom" kind="number" step="any" label="@T["Explore.From"]" /><mat-field name="startTo" kind="number" step="any" label="@T["Explore.To"]" /></div>
+    </template>
+    <template data-template="sort"><mat-field name="sort" kind="picker" label="@T["Edit.Sort"]" options="@(Array.Empty<Choice>())" placeholder="@T["Edit.Sort.Automatic"]" /></template>
+</div>
+
+<div class="mat-menu" id="bi-ed-menu" role="menu" aria-label="@T["Edit.More"]" hidden>
+    <a class="mat-menu__item" role="menuitem" href="@Model.At("/versions")">@UiHtml.Icon("clock")<span>@T["Versions.Title"]</span></a>
+    <a class="mat-menu__item" role="menuitem" href="@Model.At("/settings")">@UiHtml.Icon("settings")<span>@T["Nav.Settings"]</span></a>
+</div>
+
+<dialog class="mat-dialog" id="bi-conflict" aria-labelledby="bi-conflict-title">
+    <div class="mat-dialog__head"><h2 class="mat-dialog__title" id="bi-conflict-title">@T["Edit.Conflict"]</h2></div>
+    <div class="mat-dialog__body"><p>@T["Edit.Conflict.Text"]</p></div>
+    <div class="mat-dialog__foot">
+        <button type="button" class="mat-btn mat-btn--secondary" data-do="conflict-reload">@T["Edit.Conflict.Reload"]</button>
+        @if (Model.Dashboard.Owns)
+        {
+            <button type="button" class="mat-btn mat-btn--primary" data-do="conflict-copy">@T["Edit.Conflict.Copy"]</button>
+        }
+    </div>
+</dialog>

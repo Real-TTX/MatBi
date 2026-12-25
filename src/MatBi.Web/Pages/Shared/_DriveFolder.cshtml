@@ -1,0 +1,55 @@
+@model DrivePicker
+@if (!Model.Connected)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("cloud", T["Drive.None"], T["Drive.Text"], true, Model.Connect, T["Drive.Connect"]))" />
+}
+else if (Model.Folder is not { } folder)
+{
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.Own">@UiHtml.Icon("refresh")<span>@T["App.Again"]</span></a><a class="mat-btn mat-btn--secondary" href="@Model.Connect">@T["App.Renew"]</a></div>
+}
+else
+{
+    <nav class="bi-path" aria-label="@T["Drive.Folder"]">
+        @if (folder.Id is not null)
+        {
+            <a href="@Model.At(null)">MatDrive</a><span aria-hidden="true">/</span>
+        }
+        @foreach (var (id, name) in folder.Above)
+        {
+            <a href="@Model.At(id)">@name</a><span aria-hidden="true">/</span>
+        }
+        <strong aria-current="page">@folder.Name</strong>
+    </nav>
+    <div class="mat-card bi-drive">
+        @if (folder.Entries.Count == 0)
+        {
+            <p class="bi-drive__none">@T["Drive.Empty"]</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var one in folder.Entries)
+                {
+                    <li>
+                        @if (one.IsFolder)
+                        {
+                            <a href="@Model.At(one.Id)">@UiHtml.Icon("folder")<span>@one.Name</span>@UiHtml.Icon("chevron-right")</a>
+                        }
+                        else if (Model.Files && one.IsData)
+                        {
+                            <button type="submit" name="item" value="@one.Id">@UiHtml.Icon("file-text")<span>@one.Name<small>@UiDates.Stamp(one.ChangedAt)</small></span></button>
+                        }
+                        else
+                        {
+                            <span class="is-off">@UiHtml.Icon("file-text")<span>@one.Name<small>@UiDates.Stamp(one.ChangedAt)</small></span></span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+    @if (folder.Cut)
+    {
+        <p class="bi-sub">@T["Drive.Cut", folder.Entries.Count]</p>
+    }
+}

@@ -1,0 +1,50 @@
+@page "/w/{workspace}/measures/{line}"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Measures"], Model.Here("/measures")) };
+}
+<form class="mat-form" method="post" action="@Model.Here("/measures/" + Model.Line)" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    @if (Model.MayAsk)
+    {
+        <button type="submit" class="mat-sr-only" tabindex="-1" aria-hidden="true">@T["Page.Save"]</button> @* the Enter key saves, it does not ask the AI *@
+        <div class="mat-card"><div class="mat-card__body bi-ask">
+            <mat-field name="Wish" label="@T["Formula.Wish"]" optional value="@Model.Wish" maxlength="@ModelAi.LongestQuestion" placeholder="@T["Formula.Wish.Example"]" autocomplete="off" />
+            <button type="submit" class="mat-btn mat-btn--secondary" formaction="@Model.Here($"/measures/{Model.Line}?handler=Describe")" formnovalidate>@UiHtml.Icon("sparkles")<span>@T["Formula.Wish.Go"]</span></button>
+        </div></div>
+    }
+    @if (Model.Written)
+    {
+        <div class="mat-alert mat-alert--info" role="status">@UiHtml.Icon("sparkles")<div>@T["Formula.Wish.Done"]</div></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            <mat-field name="Kind" kind="select" label="@T["Measure.Kind"]" options="@Model.Kinds" value="@Model.Kind" />
+            <mat-field name="ColumnId" kind="picker" label="@T["Measure.Column"]" options="@Model.Columns" value="@Model.ColumnId" placeholder="@T["Page.Choose"]" show-if="Kind" show-value="Sum,Average,Minimum,Maximum" />
+            <mat-field name="CountId" kind="picker" label="@T["Measure.Counted"]" options="@Model.Counted" value="@Model.CountId" placeholder="@T["Page.Choose"]" show-if="Kind" show-value="Count,DistinctCount" />
+            <mat-field name="NumeratorId" kind="picker" label="@T["Measure.Numerator"]" options="@Model.Others" value="@Model.NumeratorId" placeholder="@T["Page.Choose"]" show-if="Kind" show-value="Ratio" />
+            <mat-field name="DenominatorId" kind="picker" label="@T["Measure.Denominator"]" options="@Model.Others" value="@Model.DenominatorId" placeholder="@T["Page.Choose"]" show-if="Kind" show-value="Ratio" />
+            <mat-field name="TableId" kind="picker" clearable label="@T["Measure.FormulaTable"]" optional options="@Model.Tables" value="@Model.TableId" placeholder="@T["Page.Choose"]" hint="@T["Measure.FormulaTable.Hint"]" show-if="Kind" show-value="Formula" />
+            <mat-field name="Formula" kind="textarea" rows="4" mono label="@T["Formula.Label"]" value="@Model.Formula" maxlength="2000" hint="@T["Formula.Example.Measure"]" show-if="Kind" show-value="Formula" />
+            <partial name="_FormulaHelp" model="(Model.Names, true)" />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Format" kind="select" label="@T["Measure.Format"]" options="@Model.Formats" value="@Model.Format" />
+            <mat-field name="Decimals" kind="number" label="@T["Measure.Decimals"]" min="0" max="6" value="@Model.Decimals" show-if="Kind" show-value="Sum,Average,Minimum,Maximum,Ratio,Formula" />
+            <mat-field name="Currency" label="@T["Measure.Currency"]" value="@Model.Currency" maxlength="5" placeholder="€" show-if="Format" show-value="Currency" />
+            <mat-field name="Description" kind="textarea" rows="2" label="@T["Page.Description"]" optional value="@Model.Description" maxlength="@Limits.Description" />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="ForAi" kind="switch" label="@T["Measure.ForAi"]" value="@Model.ForAi" hint="@T["Measure.ForAi.Hint"]" />
+        </div>
+    </div>
+    <mat-buttons save="@T[Model.Fresh ? "Page.Create" : "Page.Save"]" back="@Model.Here("/measures")" delete-handler="@(Model.Fresh ? null : "Delete")" delete-confirm="@T["Measure.Delete", Model.Title]" />
+</form>

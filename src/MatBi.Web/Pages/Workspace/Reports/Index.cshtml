@@ -1,0 +1,43 @@
+@page "/w/{workspace}/reports"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Reports"];
+}
+@if (!Model.CanSend)
+{
+    <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Report.NoMail"]</div></div>
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total == 0 ? new EmptyStateModel("mail", T["Report.Empty"], T["Report.Empty.Text"], true, Model.Here("/reports/new/edit"), T["Report.New"]) : Model.List.Nothing("mail"))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Reports"]">
+            <thead>
+                <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Plan.Schedule"]</th><th scope="col">@T["Report.Next"]</th><th scope="col">@T["Report.Last"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    <tr>
+                        <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("mail")</span><span><a href="@Model.Here("/reports/" + line.Id)">@line.Name</a><small class="bi-sub">@line.Dashboard</small></span></div></td>
+                        <td data-label="@T["Plan.Schedule"]" class="mat-table__keep-label">@PlanPage.When(line.Plan)</td>
+                        <td data-label="@T["Report.Next"]" class="mat-table__keep-label">@if (line.Paused)
+                        {<span class="mat-pill">@T["Report.Paused"]</span>}
+                        else
+                        {@UiDates.Stamp(line.NextRunAt)}</td>
+                        <td data-label="@T["Report.Last"]" class="mat-table__keep-label">@if (line.Last is { } last)
+                        {<span class="mat-pill @Cells.Pill(last.State)">@Cells.Sent(last)</span><small class="bi-sub">@T.Ago(last.StartedAt)</small>}
+                        else
+                        {<span>–</span>}</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.Here("/reports/new/edit")">@UiHtml.Icon("plus")<span>@T["Report.New"]</span></a></div>
+</div>

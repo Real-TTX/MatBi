@@ -1,0 +1,23 @@
+@page "/w/{workspace}/tables/{table:long}/settings"
+@model SettingsModel
+@{
+    ViewData["Title"] = Model.Table.Name;
+    ViewData["Sub"] = Model.Table.Description;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Tables"], Model.Here("/tables")) };
+}
+<partial name="_TableTabs" model="Model" />
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            <mat-field name="Description" kind="textarea" rows="3" label="@T["Page.Description"]" optional value="@Model.Description" maxlength="@Limits.Description" />
+            @if (Model.Table.Kind == TableKind.Calendar)
+            {
+                <partial name="_Calendar" model="Model" />
+            }
+        </div>
+    </div>
+    <mat-buttons save="@T["Page.Save"]" back="@Model.At()" delete-handler="Delete" delete-confirm="@T[Model.Table.ImportId is null ? "Table.Delete" : "Table.Delete.Import", Model.Table.Name]" />
+</form>

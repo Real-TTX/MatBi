@@ -1,0 +1,28 @@
+@page "/w/{workspace}/access/{line}"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Access.New"] : Model.Name;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Access"], Model.Here("/access")) };
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            @if (Model.Fresh)
+            {
+                <mat-field name="Who" kind="picker" label="@T["Access.Who"]" required options="@Model.Choices" value="@Model.Who" placeholder="@T["Access.Who.Choose"]" />
+            }
+            <mat-field name="Level" kind="radios" label="@T["Access.Level"]" options="@Model.Levels" value="@Model.Level" />
+        </div>
+    </div>
+    @if (Model.Fresh)
+    {
+        <mat-buttons save="@T["Page.Add"]" back="@Model.Here("/access")" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.Here("/access")" delete-handler="Delete" delete-confirm="@T["Access.Remove", Model.Name]" />
+    }
+</form>

@@ -1,0 +1,51 @@
+@page "/admin/ai"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Ai"];
+    ViewData["Narrow"] = true;
+    var o = Model.Overview;
+}
+<partial name="_AppHead" />
+<div class="mat-card">
+    <div class="mat-card__body mat-stack">
+        @if (o.Provider is null)
+        {
+            <div><strong>@T["Ai.State.None"]</strong><p class="mat-muted">@T["Ai.State.None.Text"]</p></div>
+        }
+        else
+        {
+            <div><strong>@T[o.Own && o.Provider != "MatAi" ? "Ai.State.Own" : "Ai.State.Relay"]</strong><p class="mat-muted">@T["Ai.State.Now", o.Provider, o.Model] · @T["Ai.Month", UiHtml.Number(o.TokensThisMonth)]</p></div>
+        }
+        <div class="mat-row">
+            @if (o.Provider is not null)
+            {
+                <form method="post" action="/admin/ai?handler=Test" asp-antiforgery="true"><button type="submit" class="mat-btn mat-btn--secondary">@UiHtml.Icon("play")<span>@T["Ai.Test"]</span></button></form>
+            }
+            <a class="mat-btn mat-btn--secondary" href="/admin/ai/provider">@UiHtml.Icon("plug")<span>@T[o.Own ? "Ai.Own.Edit" : "Ai.Own.Add"]</span></a>
+            <a class="mat-btn mat-btn--secondary" href="/admin/ai/log">@UiHtml.Icon("list")<span>@T["Ai.Log"]</span></a>
+        </div>
+    </div>
+</div>
+
+<h2 class="bi-section">@T["Ai.Settings"]</h2>
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Settings.Enabled" kind="switch" label="@T["Ai.Enabled"]" value="@Model.Settings.Enabled" />
+            <mat-field name="Settings.Instruction" kind="textarea" rows="4" label="@T["Ai.Instruction"]" optional value="@Model.Settings.Instruction" maxlength="4000" hint="@T["Ai.Instruction.Hint"]" />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <div><strong>@T["Ai.Limits"]</strong><p class="mat-muted">@T["Ai.Limits.Zero"]</p></div>
+            <mat-field name="Settings.PersonDaily" kind="number" label="@T["Ai.PersonDaily"]" value="@Model.Settings.PersonDaily" min="0" />
+            <mat-field name="Settings.PersonMonthly" kind="number" label="@T["Ai.PersonMonthly"]" value="@Model.Settings.PersonMonthly" min="0" />
+            <mat-field name="Settings.AllMonthly" kind="number" label="@T["Ai.AllMonthly"]" value="@Model.Settings.AllMonthly" min="0" />
+            <mat-field name="Settings.PerMinute" kind="number" label="@T["Ai.PerMinute"]" value="@Model.Settings.PerMinute" min="0" />
+            <mat-field name="Settings.MaxTokens" kind="number" label="@T["Ai.MaxTokens"]" value="@Model.Settings.MaxTokens" min="1000" max="128000" />
+            <mat-field name="Settings.Timeout" kind="number" label="@T["Ai.Timeout"]" value="@Model.Settings.Timeout" min="20" max="900" />
+        </div>
+    </div>
+    <mat-buttons save="@T["Page.Save"]" />
+</form>

@@ -1,0 +1,56 @@
+<Project>
+
+  <!-- Shared by all projects of MatBi, also by lib/MatUi. Major and Minor below are the only place where the version is set by hand. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>Matthias Schmoldt</Company>
+    <Product>MatBi</Product>
+    <Authors>Matthias Schmoldt</Authors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- The toolkit MatUi is a copy of the tag matui-v0.20.0 of MatDesign in lib/MatUi. scripts/update-matui.sh refreshes it. -->
+  <PropertyGroup>
+    <MatUiVersion>0.20.0</MatUiVersion>
+    <EfCoreVersion>10.0.11</EfCoreVersion>
+    <NpgsqlEfVersion>10.0.3</NpgsqlEfVersion>
+  </PropertyGroup>
+
+  <!--
+    BuildNumber, Channel and BuildDate come from CI:
+      release : <major>.<minor>.<build>-<date>   0.1.42-20261223
+      nightly : nightly-<build>-<date>
+      local   : local-<date>
+  -->
+  <PropertyGroup>
+    <MatBiMajor>0</MatBiMajor>
+    <MatBiMinor>1</MatBiMinor>
+
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <Channel Condition="'$(Channel)' == ''">local</Channel>
+    <BuildDate Condition="'$(BuildDate)' == ''">$([System.DateTime]::UtcNow.ToString('yyyyMMdd'))</BuildDate>
+
+    <Version Condition="'$(MSBuildProjectName)' != 'MatUi'">$(MatBiMajor).$(MatBiMinor).$(BuildNumber)</Version>
+    <AssemblyVersion>$(MatBiMajor).$(MatBiMinor).0.0</AssemblyVersion>
+    <FileVersion>$(MatBiMajor).$(MatBiMinor).0.0</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Channel)' == 'release'">
+    <InformationalVersion>$(MatBiMajor).$(MatBiMinor).$(BuildNumber)-$(BuildDate)</InformationalVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Channel)' == 'nightly'">
+    <InformationalVersion>nightly-$(BuildNumber)-$(BuildDate)</InformationalVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Channel)' == 'local'">
+    <InformationalVersion>local-$(BuildDate)</InformationalVersion>
+  </PropertyGroup>
+
+</Project>

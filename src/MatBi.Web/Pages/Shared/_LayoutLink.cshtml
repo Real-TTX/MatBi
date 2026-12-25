@@ -1,0 +1,33 @@
+@{
+    // A dashboard behind a link: its name, its tiles and nothing of the app. In a frame of another site also the name stays away, the site has its own.
+    Layout = "_Document";
+    var framed = ViewData["Framed"] is true;
+    var sub = ViewData["Sub"] as string;
+}
+<div class="bi-guest @(framed ? "is-framed" : null)">
+    @if (!framed)
+    {
+        <header class="bi-guest__head">
+            <span class="mat-logo"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#bi-logo" /></svg></span>
+            <div>
+                <h1>@ViewData["Title"]</h1>
+                @if (!string.IsNullOrEmpty(sub))
+                {
+                    <p>@sub</p>
+                }
+            </div>
+            <button type="button" class="mat-theme" data-theme-toggle data-theme-state="system" aria-label="@T["Shell.Theme"]" title="@T["Shell.Theme"]">
+                <svg class="mat-icon" data-theme-icon="system" aria-hidden="true" focusable="false"><use href="#mat-i-monitor"></use></svg>
+                <svg class="mat-icon" data-theme-icon="light" aria-hidden="true" focusable="false"><use href="#mat-i-sun"></use></svg>
+                <svg class="mat-icon" data-theme-icon="dark" aria-hidden="true" focusable="false"><use href="#mat-i-moon"></use></svg>
+            </button>
+        </header>
+    }
+    <main class="bi-guest__main" id="main" tabindex="-1">
+        @if (framed)
+        {
+            <h1 class="mat-sr-only">@ViewData["Title"]</h1>
+        }
+        @RenderBody()
+    </main>
+</div>

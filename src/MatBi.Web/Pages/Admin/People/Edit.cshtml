@@ -1,0 +1,37 @@
+@page "/admin/people/{id:long}"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Detail.Name;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.People"], "/admin/people") };
+    var own = Model.Detail.Id == Model.Person.Id;
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.PersonName" autocomplete="off" />
+            <mat-field name="Email" kind="email" label="@T["Login.Email"]" required value="@Model.Email" maxlength="@Limits.Email" autocomplete="off" />
+            @if (own)
+            {
+                <input type="hidden" name="Role" value="@Model.Role" />
+            }
+            else
+            {
+                <mat-field name="Role" kind="radios" label="@T["People.Role"]" options="@Model.Roles" value="@Model.Role" />
+                <mat-field name="Disabled" kind="switch" label="@T["People.Close"]" value="@Model.Disabled" />
+            }
+            <dl class="mat-kv">
+                <dt>@T["Nav.Groups"]</dt><dd>@(Model.Detail.Groups.Count == 0 ? "–" : string.Join(", ", Model.Detail.Groups))</dd>
+                <dt>@T["Nav.TwoFactor"]</dt><dd>@T[Model.Detail.TwoFactor ? "Page.On" : "Page.Off"]</dd>
+            </dl>
+        </div>
+    </div>
+    <mat-buttons save="@T["Page.Save"]" back="/admin/people" delete-handler="@(own ? null : "Delete")" delete-confirm="@T["People.Delete", Model.Detail.Name]">
+        @if (Model.Detail.TwoFactor && !own)
+        {
+            <button type="submit" class="mat-btn mat-btn--secondary" formaction="?handler=TwoFactor" formnovalidate data-confirm="@T["People.TwoFactor.Confirm", Model.Detail.Name]">@UiHtml.Icon("shield")<span>@T["People.TwoFactor"]</span></button>
+        }
+    </mat-buttons>
+</form>

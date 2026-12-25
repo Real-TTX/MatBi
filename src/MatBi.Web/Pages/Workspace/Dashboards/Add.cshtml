@@ -1,0 +1,19 @@
+@page "/w/{workspace}/dashboards/add"
+@model AddModel
+@{
+    ViewData["Title"] = T["Explore.ToDashboard"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { new(T["Nav.Explore"], Model.Here("/explore?" + Model.Selection.Address())) };
+}
+<form class="mat-form" method="post" action="@Model.Here("/dashboards/add?" + Model.Selection.Address())" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <p class="bi-count">@Model.Selection.Describe()</p>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Board" kind="select" label="@T["Dashboards.One.Name"]" options="@Model.Boards" value="@Model.Board" />
+            <mat-field name="Name" label="@T["Dashboards.New.Name"]" required value="@Model.Name" maxlength="@Limits.Name" show-if="Board" show-value="new" />
+            <mat-field name="Title" label="@T["Tile.Title"]" optional value="@Model.Title" maxlength="@DashboardRules.LongestName" hint="@T["Tile.Title.Hint"]" />
+        </div>
+    </div>
+    <mat-buttons save="@T["Dashboards.Take"]" back="@Model.Here("/explore?" + Model.Selection.Address())" />
+</form>

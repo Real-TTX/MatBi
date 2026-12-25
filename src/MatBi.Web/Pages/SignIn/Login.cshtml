@@ -1,0 +1,19 @@
+@page "/login"
+@model LoginModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = T["Login.Title"];
+    var focus = Model.FocusOn(string.IsNullOrEmpty(Model.Email) ? "Email" : "Password");
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <mat-field name="Email" kind="email" label="@T["Login.Email"]" required value="@Model.Email" autocomplete="username" autofocus="@(focus == "Email")" maxlength="@Limits.Email" msg-required="@T["Login.Email.Required"]" />
+    <partial name="_Password" model="@(new PasswordField(New: false, Focus: focus == "Password"))" />
+    <mat-field name="Persistent" kind="check" label="@T["Login.Persistent"]" value="@Model.Persistent" />
+    <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@UiHtml.Icon("login")<span>@T["Login.Submit"]</span></button>
+</form>
+@if (Model.IdentityUrl is { } identity)
+{
+    <a class="mat-btn mat-btn--secondary mat-btn--block" href="@identity">@UiHtml.Icon("shield")<span>@T["Login.Identity"]</span></a>
+}

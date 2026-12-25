@@ -1,0 +1,24 @@
+@page "/s/{token}"
+@model IndexModel
+@{
+    ViewData["Bare"] = true;
+}
+@if (Model.Scene is null)
+{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = T["Link.Locked"];
+    <form class="mat-form" method="post" novalidate>
+        <partial name="_Password" model="@(new PasswordField(false, true))" />
+        <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@UiHtml.Icon("eye")<span>@T["Link.Open"]</span></button>
+    </form>
+    return;
+}
+@{
+    Layout = "_LayoutLink";
+    ViewData["Title"] = Model.Scene.Shown.Dashboard.Name;
+    ViewData["Sub"] = Model.Scene.Shown.Dashboard.Description;
+    ViewData["Framed"] = Model.Framed;
+    ViewData["Script"] = "board.js";
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+<partial name="_Board" model="Model.Scene" />

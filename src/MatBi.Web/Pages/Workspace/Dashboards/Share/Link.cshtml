@@ -1,0 +1,84 @@
+@page "/w/{workspace}/dashboards/{line}/share/links/{link}"
+@model LinkModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Share.Link.New"] : Model.Name;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { Model.List, new(Model.Dashboard.Name, Model.At()), new(T["Share.Title"], Model.At("/share")) };
+    var at = Model.At("/share/links/" + (Model.Fresh ? "new" : Model.Link));
+}
+@if (Model.Address is not null)
+{
+    <div class="mat-card">
+        <div class="mat-card__body mat-stack">
+            <p>@T["Share.Link.Once"]</p>
+            <pre class="mat-code bi-link" id="link">@Model.Address</pre>
+            <div class="mat-row">
+                <button type="button" class="mat-btn mat-btn--primary" data-copy="#link">@UiHtml.Icon("copy")<span>@T["People.Link.Copy"]</span></button>
+                <a class="mat-btn mat-btn--secondary" href="@Model.At("/share")">@UiHtml.Icon("check")<span>@T["Page.Done"]</span></a>
+            </div>
+            <p class="mat-muted">@BoardTexts.Shows(Model.Scope)</p>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Sites))
+    {
+        <h2 class="bi-section">@T["Share.Link.Embed"]</h2>
+        <div class="mat-card">
+            <div class="mat-card__body mat-stack">
+                <pre class="mat-code bi-link" id="embed">@Model.Embed</pre>
+                <div class="mat-row"><button type="button" class="mat-btn mat-btn--secondary" data-copy="#embed">@UiHtml.Icon("copy")<span>@T["Share.Link.Embed.Copy"]</span></button></div>
+            </div>
+        </div>
+    }
+    return;
+}
+<form class="mat-form" method="post" action="@at" asp-antiforgery="true" novalidate data-shows="@($"{at}?handler=Shows")">
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-alert mat-alert--info">@UiHtml.Icon("eye")<div data-shows-text aria-live="polite">@BoardTexts.Shows(Model.Scope)</div></div>
+    @if (Model.Dashboard.Published is null)
+    {
+        <div class="mat-alert mat-alert--warning">@UiHtml.Icon("alert")<div>@T["Share.Link.NotYet"]</div></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Share.Link.Name"]" required value="@Model.Name" maxlength="@Limits.Name" placeholder="@T["Share.Link.Name.Example"]" autocomplete="off" />
+            <mat-field name="Until" kind="date-picker" label="@T["Share.Link.Until"]" required value="@Model.Until" />
+            <mat-field name="Protected" kind="switch" label="@T["Share.Link.Password"]" value="@Model.Protected" />
+            <mat-field name="Password" kind="password" label="@T["Login.Password"]" show-if="Protected" autocomplete="new-password" maxlength="@Limits.Password" hint="@(Model.HasPassword ? T["Share.Link.Password.Kept"] : T["Rule.PasswordShort", Limits.MinPassword])" />
+            <mat-field name="Rows" kind="switch" label="@T["Share.Link.Rows"]" value="@Model.Rows" />
+        </div>
+    </div>
+    @if (Model.Scope.Columns.Count > 0)
+    {
+        <h2 class="bi-section">@T["Share.Link.Open"]</h2>
+        <div class="mat-card">
+            <div class="mat-card__body mat-form">
+                @foreach (var column in Model.Scope.Columns)
+                {
+                    var name = $"Open[{column.Id}]";
+                        <mat-field name="@name" kind="picker" multiple clearable label="@column.Name" options="@(column.Values.Select(x => BoardView.Value(x, column.Type)).ToList())" value="@Model.Open.GetValueOrDefault(column.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="@T["Share.Link.Open.None"]" hint="@T["Share.Link.Open.Hint", column.Table]" picker="sep=@BoardView.Between" />
+                }
+            </div>
+        </div>
+        <h2 class="bi-section">@T["Share.Link.Embed"]</h2>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Sites" kind="textarea" rows="3" label="@T["Share.Link.Sites"]" optional value="@Model.Sites" placeholder="https://www.example.com" hint="@T["Share.Link.Sites.Hint"]" />
+        </div>
+    </div>
+    @if (Model.Fresh)
+    {
+        <mat-buttons save="@T["Share.Link.Create"]" save-icon="link" back="@Model.At("/share")" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.At("/share")" delete-label="@T["Share.Link.Withdraw"]" delete-handler="Delete" delete-confirm="@T["Share.Link.Withdraw.Ask", Model.Name]" />
+    }
+</form>
+@if (!Model.Fresh)
+{
+    <form method="post" action="@at?handler=Renew" asp-antiforgery="true" class="bi-after">
+        <button type="submit" class="mat-btn mat-btn--ghost" data-confirm="@T["Share.Link.Renew.Ask"]">@UiHtml.Icon("refresh")<span>@T["Share.Link.Renew"]</span></button>
+    </form>
+}

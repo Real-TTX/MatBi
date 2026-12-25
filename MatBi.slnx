@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/lib/">
+    <Project Path="lib/MatUi/MatUi.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/MatBi.Core/MatBi.Core.csproj" />
+    <Project Path="src/MatBi.Infrastructure/MatBi.Infrastructure.csproj" />
+    <Project Path="src/MatBi.Web/MatBi.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MatBi.Tests/MatBi.Tests.csproj" />
+  </Folder>
+</Solution>

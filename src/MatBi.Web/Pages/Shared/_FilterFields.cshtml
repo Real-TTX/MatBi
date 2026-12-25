@@ -1,0 +1,24 @@
+@model BoardView
+@* The filters of a dashboard inside a form that is sent. *@
+@foreach (var filter in Model.Document.Filters)
+{
+    var name = "f." + filter.Id;
+    switch (filter.Kind)
+    {
+        case FilterControl.Period:
+            var period = Model.Values(filter).FirstOrDefault() ?? "";
+            <mat-field name="@name" kind="picker" label="@Model.Label(filter)" options="@FilterFields.Periods(period)" value="@period" placeholder="@T["Period.All"]" />
+            break;
+        case FilterControl.Range:
+            var (from, to) = Model.Range(filter);
+            <div class="mat-form__row">
+                <mat-field name="@(name + ".from")" kind="number" step="any" label="@($"{Model.Label(filter)} {T["Board.Filter.From"]}")" value="@from" />
+                <mat-field name="@(name + ".to")" kind="number" step="any" label="@($"{Model.Label(filter)} {T["Board.Filter.To"]}")" value="@to" />
+            </div>
+            break;
+        default:
+            var url = $"{Model.Place.Address}?handler=Values&version={Uri.EscapeDataString(Model.Place.Version ?? "")}&filter={filter.Id}";
+            <mat-field name="@name" kind="picker" multiple clearable label="@Model.Label(filter)" options="@Model.Chosen(filter)" value="@string.Join(BoardView.Between, Model.Chosen(filter).Select(x => x.Value))" placeholder="@T["Board.Filter.All"]" picker="@($"sep={BoardView.Between} source-url={url}")" />
+            break;
+    }
+}

@@ -1,0 +1,40 @@
+@page "/w/{workspace}/dashboards/{line}/settings"
+@model SettingsModel
+@{
+    ViewData["Title"] = T["Nav.Settings"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { Model.List, new(Model.Dashboard.Name, Model.At()) };
+}
+<form class="mat-form" method="post" action="@Model.At("/settings")" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            <mat-field name="Description" kind="textarea" rows="2" label="@T["Page.Description"]" optional value="@Model.Description" maxlength="@Limits.Description" />
+        </div>
+    </div>
+    @if (Model.Dashboard.Owns)
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.At()" delete-handler="Delete" delete-confirm="@T["Dashboards.Delete", Model.Dashboard.Name]" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.At()" />
+    }
+</form>
+<ul class="mat-listgroup">
+    @if (Model.Dashboard.Level >= WorkspaceLevel.Manage)
+    {
+        <li><a class="mat-listgroup__item" href="@Model.At("/share")">@UiHtml.Icon("users")<span class="mat-listgroup__text">@T["Share.Title"]<small>@T["Share.Text"]</small></span>@UiHtml.Icon("chevron-right")</a></li>
+    }
+    <li><a class="mat-listgroup__item" href="@Model.At("/versions")">@UiHtml.Icon("clock")<span class="mat-listgroup__text">@T["Versions.Title"]<small>@T["Versions.Text"]</small></span>@UiHtml.Icon("chevron-right")</a></li>
+    @if (Model.Dashboard.Owns)
+    {
+    <li>
+        <form method="post" action="@Model.At("/settings?handler=Duplicate")" asp-antiforgery="true">
+            <button type="submit" class="mat-listgroup__item">@UiHtml.Icon("copy")<span class="mat-listgroup__text">@T["Dashboards.Duplicate"]<small>@T["Dashboards.Duplicate.Text"]</small></span></button>
+        </form>
+    </li>
+    }
+</ul>

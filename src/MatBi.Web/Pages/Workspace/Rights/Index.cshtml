@@ -1,0 +1,34 @@
+@page "/w/{workspace}/rights"
+@model IndexModel
+@{
+    ViewData["Title"] = T["Nav.Rights"];
+}
+<div class="mat-list">
+    <partial name="_MatToolbar" model="Model.List.Toolbar" />
+    @if (Model.List.Lines.Count == 0)
+    {
+        <partial name="_MatEmpty" model="@(Model.List.Toolbar.Total > 0 ? Model.List.Nothing("shield") : new EmptyStateModel("shield", T["RowRule.Empty"], T["RowRule.Empty.Text"], true, Model.Here("/rights/new"), T["RowRule.New"]))" />
+    }
+    else
+    {
+        <mat-table caption="@T["Nav.Rights"]">
+            <thead>
+                <tr><th scope="col">@T["RowRule.Who"]</th><th scope="col">@T["RowRule.Sees"]</th><th scope="col">@T["RowRule.Reaches"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.List.Lines)
+                {
+                    var values = Cells.Short(string.Join(", ", line.Values));
+                    <tr>
+                        <td data-label="@T["RowRule.Who"]" class="mat-table__primary"><a href="@Model.Here("/rights/" + line.Id)">@(line.Who ?? T["RowRule.Gone"])</a>@if (line.IsGroup)
+                        {<small class="bi-sub">@T["Access.Group"]</small>}</td>
+                        <td data-label="@T["RowRule.Sees"]" class="mat-table__keep-label">@line.Table<small class="bi-sub">@line.Column = @values</small></td>
+                        <td data-label="@T["RowRule.Reaches"]" class="mat-table__keep-label">@(line.Reaches.Count == 0 ? "–" : string.Join(", ", line.Reaches))</td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    }
+    <partial name="_MatPager" model="Model.List.Pager" />
+    <div class="mat-actions"><a class="mat-btn mat-btn--primary" href="@Model.Here("/rights/new")">@UiHtml.Icon("plus")<span>@T["RowRule.New"]</span></a></div>
+</div>

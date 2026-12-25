@@ -1,0 +1,50 @@
+@page "/w/{workspace}/dashboards/{line}/versions"
+@model VersionsModel
+@{
+    ViewData["Title"] = T["Versions.Title"];
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = new Crumb[] { Model.List, new(Model.Dashboard.Name, Model.At()) };
+}
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
+@if (Model.Dashboard.Changed || Model.Versions.Count == 0)
+{
+    <div class="mat-card"><div class="mat-card__body bi-version">
+        <span class="bi-tile__text"><strong>@T["Dashboards.Draft"]</strong><small>@T[Model.Versions.Count == 0 ? "Versions.None" : "Versions.Draft.Text"]</small></span>
+        <a class="mat-btn mat-btn--secondary" href="@Model.At("/edit")">@UiHtml.Icon("edit")<span>@T["Page.Edit"]</span></a>
+        @if (Model.Versions.Count > 0)
+        {
+            <form method="post" action="@Model.At("/versions?handler=Discard")" asp-antiforgery="true"><input type="hidden" name="revision" value="@Model.Dashboard.Revision" />
+                <button type="submit" class="mat-btn mat-btn--ghost" data-confirm="@T["Versions.Discard.Confirm"]" data-confirm-ok="@T["Versions.Discard"]" data-confirm-danger>@UiHtml.Icon("trash")<span>@T["Versions.Discard"]</span></button></form>
+        }
+    </div></div>
+}
+@if (Model.Versions.Count > 0)
+{
+    <div class="mat-list">
+        <mat-table caption="@T["Versions.Title"]">
+            <thead><tr><th scope="col">@T["Versions.Version"]</th><th scope="col">@T["Versions.At"]</th><th scope="col">@T["Versions.By"]</th><th scope="col"><span class="mat-sr-only">@T["Page.Actions"]</span></th></tr></thead>
+            <tbody>
+                @foreach (var line in Model.Versions)
+                {
+                    <tr>
+                        <td data-label="@T["Versions.Version"]" class="mat-table__primary"><a href="@(line.Current ? Model.At() : Model.At($"?version={line.Number}"))">@T["Versions.Number", line.Number]</a>@if (line.Current) {<span class="mat-pill bi-pill-after">@T["Versions.Current"]</span>}</td>
+                        <td data-label="@T["Versions.At"]" class="mat-table__keep-label">@T.Stamp(line.At)</td>
+                        <td data-label="@T["Versions.By"]" class="mat-table__keep-label">@(line.By ?? "–")</td>
+                        <td data-label="@T["Page.Actions"]">
+                            <form method="post" action="@Model.At("/versions?handler=Restore")" asp-antiforgery="true"><input type="hidden" name="number" value="@line.Number" /><input type="hidden" name="revision" value="@Model.Dashboard.Revision" />
+                                @if (Model.Dashboard.Changed)
+                                {
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--sm" data-confirm="@T["Versions.Restore.Confirm"]" data-confirm-ok="@T["Versions.Restore"]">@UiHtml.Icon("restore")<span>@T["Versions.Restore"]</span></button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--sm">@UiHtml.Icon("restore")<span>@T["Versions.Restore"]</span></button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </mat-table>
+    </div>
+}

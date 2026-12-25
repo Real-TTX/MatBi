@@ -1,0 +1,20 @@
+@using MatBi.Infrastructure.Alarms
+@model IReadOnlyList<AlarmView>
+@* Alarms with the numbers of whoever looks. *@
+<mat-table caption="@T["Nav.Alarms"]">
+    <thead>
+        <tr><th scope="col">@T["Page.Name"]</th><th scope="col">@T["Alarm.State"]</th><th scope="col">@T["Alarm.Value"]</th><th scope="col">@T["Alarm.Checked"]</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var line in Model)
+        {
+            <tr>
+                <td data-label="@T["Page.Name"]" class="mat-table__primary"><div class="mat-table__name"><span class="bi-kind" aria-hidden="true">@UiHtml.Icon("bell")</span><span><a href="/w/@line.WorkspaceId/alarms/@line.Id">@line.Name</a><small class="bi-sub">@Cells.Watches(line)</small></span></div></td>
+                <td data-label="@T["Alarm.State"]" class="mat-table__keep-label"><span class="mat-pill @Cells.Pill(line)">@Cells.State(line)</span>@if (line.Mine is { Active: true, Since: { } since } && !line.Paused)
+                {<small class="bi-sub">@T["Alarm.Since", UiDates.Stamp(since)]</small>}</td>
+                <td data-label="@T["Alarm.Value"]" class="mat-table__keep-label">@(line.Measure is { } measure && line.Mine is { } mine ? Cells.Number(measure, mine.Value) : "–")</td>
+                <td data-label="@T["Alarm.Checked"]" class="mat-table__keep-label">@(line.CheckedAt is { } at ? T.Ago(at) : "–")</td>
+            </tr>
+        }
+    </tbody>
+</mat-table>

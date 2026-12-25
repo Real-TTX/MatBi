@@ -1,0 +1,57 @@
+@page "/w/{workspace}/alarms/{alarm}/edit"
+@model EditModel
+@{
+    ViewData["Title"] = Model.Fresh ? T["Alarm.New"] : Model.Title;
+    ViewData["Narrow"] = true;
+    ViewData["Parents"] = Model.Fresh ? new Crumb[] { new(T["Nav.Alarms"], Model.Here("/alarms")) } : new Crumb[] { new(T["Nav.Alarms"], Model.Here("/alarms")), new(Model.Title, Model.Here("/alarms/" + Model.Alarm)) };
+}
+@if (Model.Selection.MeasureChoices.Count == 0)
+{
+    <partial name="_MatEmpty" model="@(new EmptyStateModel("sum", T["Measure.Empty"], T["Measure.Empty.Text"], true, Model.Here("/measures/new"), T["Measure.New"]))" />
+    return;
+}
+<form class="mat-form" method="post" action="@Model.Here($"/alarms/{Model.Alarm}/edit")" asp-antiforgery="true" novalidate>
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
+    <input type="hidden" name="Version" value="@Model.Version" />
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Name" label="@T["Page.Name"]" required value="@Model.Name" maxlength="@Limits.Name" />
+            <mat-field name="m" kind="picker" label="@T["Alarm.Measure"]" required options="@Model.Selection.MeasureChoices" value="@Model.Selection.Measures" placeholder="@T["Page.Choose"]" />
+            <div class="bi-fields"><partial name="_QueryPeriod" model="Model.Selection" /></div>
+            <partial name="_QueryFilters" model="Model.Selection" />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Rule" kind="select" label="@T["Alarm.Rule"]" options="@Model.Rules" value="@Model.Rule" />
+            <mat-field name="Limit" kind="number" step="any" label="@T["Alarm.Limit"]" required value="@Model.Limit" hint="@T["Alarm.Limit.Hint"]" />
+            <mat-field name="c" kind="select" label="@T["Alarm.Compare"]" options="@Model.Compares" value="@Model.Selection.Compare" show-if="Rule" show-value="RisesBy,FallsBy" />
+        </div>
+    </div>
+    <h2 class="bi-section">@T["Report.To"]</h2>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="Who" kind="picker" multiple clearable label="@T["Report.Who"]" options="@Model.People" value="@Model.Who" placeholder="@T["Page.Choose"]" hint="@T["Alarm.Rights"]" />
+        </div>
+    </div>
+    <h2 class="bi-section">@T["Alarm.Checks"]</h2>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mat-field name="AfterData" kind="switch" label="@T["Alarm.AfterData"]" value="@Model.AfterData" />
+            <partial name="_Plan" model="Model" />
+            <div class="mat-form__row">
+                <mat-field name="QuietFrom" kind="time-picker" clearable label="@T["Alarm.Quiet.From"]" optional value="@Model.QuietFrom" />
+                <mat-field name="QuietTo" kind="time-picker" clearable label="@T["Alarm.Quiet.To"]" optional value="@Model.QuietTo" />
+            </div>
+            <p class="mat-hint">@T["Alarm.Quiet.Hint"]</p>
+        </div>
+    </div>
+    @if (Model.Fresh)
+    {
+        <mat-buttons save="@T["Page.Create"]" back="@Model.Here("/alarms")" />
+    }
+    else
+    {
+        <mat-buttons save="@T["Page.Save"]" back="@Model.Here("/alarms/" + Model.Alarm)" delete-handler="Delete" delete-label="@T["Page.Delete"]" delete-confirm="@T["Alarm.Delete", Model.Title]" />
+    }
+</form>
